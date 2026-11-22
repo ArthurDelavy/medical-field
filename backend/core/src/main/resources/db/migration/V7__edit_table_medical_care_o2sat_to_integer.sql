@@ -1,0 +1,2 @@
+ALTER TABLE medical_cares
+ALTER COLUMN o2_sat TYPE INTEGER;
