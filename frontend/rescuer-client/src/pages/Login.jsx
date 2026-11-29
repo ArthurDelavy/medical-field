@@ -1,5 +1,7 @@
-import { loginService } from "@/services/AuthService";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom"; 
+import { useAuth } from "../context/AuthContext";
+import { loginService } from "../services/authService";
 
 export function Login() {
   const [identity, setIdentity] = useState("");
@@ -7,21 +9,26 @@ export function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
     setErrorMessage("");
+    setIsLoading(true);
 
     try {
-        const data = await loginService(identity, password);
-        localStorage.setItem('@medicalfield-rescuer:token', data.token)
-    } catch (error) {
-        setErrorMessage(error.message);
+      const data = await loginService(identity, password);
+      
+      login(data.token);
+      navigate('/dashboard');
+    } catch (err) {
+      setErrorMessage(err.message);
     } finally {
-        setIsLoading(false);
+      setIsLoading(false);
     }
-    
   };
+
 
   return (
     <div className="h-screen flex justify-center items-center px-4">
