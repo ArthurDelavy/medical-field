@@ -1,6 +1,7 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useState } from 'react';
 
-const AuthContext = createContext({});
+// eslint-disable-next-line react-refresh/only-export-components
+export const AuthContext = createContext({});
 
 const decodeToken = (token) => {
   try {
@@ -12,6 +13,8 @@ const decodeToken = (token) => {
   }
 };
 
+
+
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => {
     return localStorage.getItem('@medicalfield-rescuer:token') || null;
@@ -19,27 +22,19 @@ export const AuthProvider = ({ children }) => {
 
   const user = token ? decodeToken(token) : null;
 
-  
-  
   const login = (newToken) => {
     localStorage.setItem('@medicalfield-rescuer:token', newToken);
     setToken(newToken);
   };
-
-
 
   const logout = () => {
     localStorage.removeItem('@medicalfield-rescuer:token');
     setToken(null);
   };
 
-  
-  
   return (
     <AuthContext.Provider value={{ authenticated: !!token, token, user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 };
-
-export const useAuth = () => useContext(AuthContext);
