@@ -3,6 +3,7 @@ import { Login } from '../pages/Login';
 import { Dashboard } from '../pages/Dashboard';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicOnlyRoute } from './PublicOnlyRoute';
+import { Medicines } from '../pages/Medicines';
 
 export const AppRoutes = () => {
   return (
@@ -13,6 +14,10 @@ export const AppRoutes = () => {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/medicamentos" element={<Medicines />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
