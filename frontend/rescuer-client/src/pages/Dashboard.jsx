@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { getAllMedicalCares } from "../services/medicalCareService";
+import { getAllMedicalCares } from "../services/MedicalCareService";
 
 const MTS_BADGES = {
   RED: { label: "Emergência", style: "bg-red-500/20 text-red-400 border-red-500/40" },
@@ -12,7 +12,7 @@ const MTS_BADGES = {
 };
 
 export function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, isSyncingOfflineData } = useAuth();
   const navigate = useNavigate();
 
   const [cares, setCares] = useState([]);
@@ -81,6 +81,12 @@ export function Dashboard() {
             />
             {isOnline ? "ONLINE" : "MODO OFFLINE"}
           </span>
+          
+          {isSyncingOfflineData && (
+            <span className="text-xs font-mono text-brand-primary animate-pulse">
+              SINCRONIZANDO BASE...
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-4">
