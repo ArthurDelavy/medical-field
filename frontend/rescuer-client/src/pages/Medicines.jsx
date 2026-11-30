@@ -113,13 +113,6 @@ export function Medicines() {
             placeholder="Buscar por medicamento, fabricante ou lote..."
             className="flex-1 bg-brand-surface border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-brand-text placeholder-slate-500 focus:outline-none focus:border-brand-primary"
           />
-
-          <div className="bg-brand-surface border border-slate-800 px-4 py-3 rounded-xl font-mono text-xs flex items-center justify-between sm:justify-start gap-3">
-            <span className="text-slate-400">ITENS LISTADOS:</span>
-            <span className="text-base font-bold text-brand-primary">
-              {filteredMedicines.length}
-            </span>
-          </div>
         </div>
 
         {error && (
