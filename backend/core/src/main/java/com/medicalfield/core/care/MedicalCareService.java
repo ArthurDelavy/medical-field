@@ -41,6 +41,8 @@ public class MedicalCareService {
     }
 
 
+
+    @Transactional 
     public MedicalCare newRecord(@Valid NewMedicalCareRequest data) {
 
         MedicalCare savedRecord = mcrRep.findBySyncId(data.syncId()).orElse(null);
