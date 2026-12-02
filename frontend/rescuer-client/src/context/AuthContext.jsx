@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from "react";
-import { getAllMedicines } from "../services/MedicineService";
+import { getAllMedicines } from "../services/medicineService";
 import { getAllPersons, syncAllMedicalRecords } from "../services/personService";
+import { processSyncQueue, clearOfflineQueue } from "../services/offlineQueueService";
 
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -49,16 +50,39 @@ export const AuthProvider = ({ children }) => {
     preloadOfflineData();
   }, [authenticated]);
 
+
+  useEffect(() => {
+    if (!authenticated) return;
+
+    const syncPending = async () => {
+      if (!navigator.onLine) return;
+      const { synced } = await processSyncQueue();
+      if (synced > 0) {
+        const persons = await getAllPersons();
+        if (persons?.length > 0) {
+          await syncAllMedicalRecords(persons);
+        }
+      }
+    };
+
+    syncPending();
+    window.addEventListener("online", syncPending);
+    return () => window.removeEventListener("online", syncPending);
+  }, [authenticated]);
+
+
+
   const login = (newToken) => {
     localStorage.setItem("@medicalfield-rescuer:token", newToken);
     setToken(newToken);
   };
 
-  const logout = () => {
+  const logout = async () => {
     Object.keys(localStorage)
       .filter((key) => key.startsWith("@medicalfield-rescuer:"))
       .forEach((key) => localStorage.removeItem(key));
 
+    await clearOfflineQueue();
     setToken(null);
   };
 

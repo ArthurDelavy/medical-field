@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { getAllMedicalCares } from "../services/MedicalCareService";
+import { getAllMedicalCares } from "../services/medicalCareService";
 
 const MTS_BADGES = {
   RED: { label: "Emergência", style: "bg-red-500/20 text-red-400 border-red-500/40" },

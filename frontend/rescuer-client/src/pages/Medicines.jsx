@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getAllMedicines } from "../services/MedicineService";
+import { getAllMedicines } from "../services/medicineService";
 
 export function Medicines() {
   const navigate = useNavigate();
