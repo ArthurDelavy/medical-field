@@ -30,6 +30,11 @@ public class UserService implements UserDetailsService{
     }
 
 
+    public User findByEmail(String email) {
+        return usrRep.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
+    }
+
+
     @Transactional
     public void registerUser(@Valid RegisterRequest data) {
 

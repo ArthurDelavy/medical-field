@@ -12,6 +12,7 @@ import com.medicalfield.core.exceptions.custom.ElementNotFoundException;
 import com.medicalfield.core.person.Person;
 import com.medicalfield.core.person.PersonService;
 import com.medicalfield.core.user.User;
+import com.medicalfield.core.user.UserService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class MedicalCareService {
     private final MedicalCareRepository mcrRep;
 
     private final PersonService psnSvc;
+    private final UserService usrSvc;
 
 
     public List<MedicalCare> listAll() {
@@ -49,10 +51,11 @@ public class MedicalCareService {
         if (savedRecord != null) return savedRecord;
 
         var authentication = SecurityContextHolder.getContext().getAuthentication();
+        User professional = (User) usrSvc.findByEmail(authentication.getName());
         
         MedicalCare newCare = MedicalCare.builder()
             .person(psnSvc.getById(data.personId()))
-            .professional((User) authentication.getPrincipal())
+            .professional(professional)
             .location(data.location())
             .bloodPressure(data.bloodPressure())
             .heartRate(data.heartRate())
