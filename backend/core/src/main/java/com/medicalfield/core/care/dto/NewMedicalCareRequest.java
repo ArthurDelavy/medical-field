@@ -2,12 +2,14 @@ package com.medicalfield.core.care.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import com.medicalfield.core.care.enums.ManchesterClassification;
 import com.medicalfield.core.care.enums.StartClassification;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -60,6 +62,9 @@ public record NewMedicalCareRequest(
     @Pattern(regexp = ".*\\S.*") @Size(max = 5000)
     @Schema(example = "...")
     String description,
+
+    @Valid
+    List<AdministeredMedicineRequest> medicines,
 
     @NotNull
     Instant createdAt,

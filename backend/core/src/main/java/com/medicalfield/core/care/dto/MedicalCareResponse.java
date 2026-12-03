@@ -2,6 +2,7 @@ package com.medicalfield.core.care.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import com.medicalfield.core.care.MedicalCare;
 import com.medicalfield.core.care.enums.ManchesterClassification;
@@ -37,6 +38,8 @@ public record MedicalCareResponse(
 
     String description,
 
+    List<AdministeredMedicineResponse> medicines,
+
     Instant createdAt
 
 ) {
@@ -57,6 +60,11 @@ public record MedicalCareResponse(
             data.getMtsClassification(),
             data.getStartClassification(),
             data.getDescription(),
+            data.getAdministeredMedicines() == null
+                ? List.of()
+                : data.getAdministeredMedicines().stream()
+                    .map(AdministeredMedicineResponse::new)
+                    .toList(),
             data.getCreatedAt()
         );
     }

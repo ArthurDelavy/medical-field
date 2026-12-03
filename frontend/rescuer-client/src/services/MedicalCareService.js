@@ -94,6 +94,11 @@ export const submitMedicalCareFlow = async ({
     mtsClassification: careData.mtsClassification || null,
     startClassification: careData.startClassification || null,
     description: careData.description?.trim() || null,
+    medicines: (careData.medicines || []).map((m) => ({
+      medicineId: Number(m.medicineId),
+      dosage: m.dosage.trim(),
+      notes: m.notes?.trim() || null,
+    })),
     createdAt: nowIso,
     syncId: crypto.randomUUID(),
   };

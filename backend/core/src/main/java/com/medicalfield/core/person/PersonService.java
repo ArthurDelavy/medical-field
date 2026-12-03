@@ -46,7 +46,7 @@ public class PersonService {
         Person person = Person.builder()
             .name(data.name())
             .gender(data.gender())
-            .document(data.document().trim())
+            .document(data.document())
             .emergencyContactEmail(data.emergencyContactEmail())
             .syncId(data.syncId())
             .build();

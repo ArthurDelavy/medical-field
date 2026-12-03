@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllPersons, syncAllMedicalRecords } from "../services/personService";
 import { submitMedicalCareFlow } from "../services/medicalCareService";
+import { getAllMedicines } from "../services/medicineService";
 
 const BLOOD_TYPES = [
   { value: "", label: "Não informado" },
@@ -38,6 +39,11 @@ export function NewMedicalCare() {
   const [isNewPerson, setIsNewPerson] = useState(false);
   const [selectedPersonId, setSelectedPersonId] = useState("");
 
+  const [availableMedicines, setAvailableMedicines] = useState([]);
+  const [selectedMedId, setSelectedMedId] = useState("");
+  const [medDosage, setMedDosage] = useState("");
+  const [medNotes, setMedNotes] = useState("");
+
   const [personData, setPersonData] = useState({
     name: "",
     gender: "M",
@@ -65,6 +71,7 @@ export function NewMedicalCare() {
     mtsClassification: "",
     startClassification: "",
     description: "",
+    medicines: [],
   });
 
   useEffect(() => {
@@ -81,12 +88,16 @@ export function NewMedicalCare() {
   useEffect(() => {
     const loadCache = async () => {
       try {
-        const list = await getAllPersons();
+        const [list, meds] = await Promise.all([
+          getAllPersons(),
+          getAllMedicines(),
+        ]);
         setPersons(list);
+        setAvailableMedicines(Array.isArray(meds) ? meds : []);
         const map = await syncAllMedicalRecords(list);
         setRecordsMap(map);
       } catch (err) {
-        console.warn("Usando cache local para pacientes:", err);
+        console.warn("Usando cache local:", err);
       }
     };
     loadCache();
@@ -100,7 +111,41 @@ export function NewMedicalCare() {
     );
   });
 
-  const activeRecord = !isNewPerson && selectedPersonId ? recordsMap[selectedPersonId] : null;
+  const activeRecord =
+    !isNewPerson && selectedPersonId ? recordsMap[selectedPersonId] : null;
+
+  const handleAddMedicine = () => {
+    if (!selectedMedId) return;
+
+    const medObj = availableMedicines.find(
+      (m) => String(m.id) === String(selectedMedId)
+    );
+    if (!medObj) return;
+
+    setCareData((prev) => ({
+      ...prev,
+      medicines: [
+        ...prev.medicines,
+        {
+          medicineId: medObj.id,
+          medicineName: medObj.name,
+          dosage: medDosage.trim(),
+          notes: medNotes.trim(),
+        },
+      ],
+    }));
+
+    setSelectedMedId("");
+    setMedDosage("");
+    setMedNotes("");
+  };
+
+  const handleRemoveMedicine = (indexToRemove) => {
+    setCareData((prev) => ({
+      ...prev,
+      medicines: prev.medicines.filter((_, idx) => idx !== indexToRemove),
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -123,17 +168,28 @@ export function NewMedicalCare() {
 
     setIsSubmitting(true);
     try {
+      const payloadCareData = {
+        ...careData,
+        medicines: careData.medicines.map(({ medicineId, dosage, notes }) => ({
+          medicineId: Number(medicineId),
+          dosage,
+          notes,
+        })),
+      };
+
       const result = await submitMedicalCareFlow({
         isNewPerson,
         selectedPersonId,
         personData,
         includeRecord,
         recordData,
-        careData,
+        careData: payloadCareData,
       });
 
       if (result.mode === "OFFLINE_QUEUED") {
-        alert("Sem conexão: Atendimento salvo na fila offline e será enviado automaticamente assim que a internet voltar.");
+        alert(
+          "Sem conexão: Atendimento salvo na fila offline e será enviado automaticamente assim que a internet voltar."
+        );
       }
 
       navigate("/dashboard");
@@ -243,10 +299,12 @@ export function NewMedicalCare() {
                 {activeRecord && (
                   <div className="mt-1 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-mono flex flex-col gap-1">
                     <span className="text-red-400 font-bold">
-                      ALERTA DE PRONTUÁRIO • TIPO SANGUÍNEO: {activeRecord.bloodType || "--"}
+                      ALERTA DE PRONTUÁRIO • TIPO SANGUÍNEO:{" "}
+                      {activeRecord.bloodType || "--"}
                     </span>
                     <span className="text-slate-200">
-                      Alergias: <strong>{activeRecord.allergies || "Nenhuma relatada"}</strong>
+                      Alergias:{" "}
+                      <strong>{activeRecord.allergies || "Nenhuma relatada"}</strong>
                     </span>
                     {activeRecord.comorbidities && (
                       <span className="text-slate-300">
@@ -349,7 +407,10 @@ export function NewMedicalCare() {
                         <select
                           value={recordData.bloodType}
                           onChange={(e) =>
-                            setRecordData({ ...recordData, bloodType: e.target.value })
+                            setRecordData({
+                              ...recordData,
+                              bloodType: e.target.value,
+                            })
                           }
                           className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
                         >
@@ -369,7 +430,10 @@ export function NewMedicalCare() {
                           type="text"
                           value={recordData.allergies}
                           onChange={(e) =>
-                            setRecordData({ ...recordData, allergies: e.target.value })
+                            setRecordData({
+                              ...recordData,
+                              allergies: e.target.value,
+                            })
                           }
                           placeholder="Ex: Dipirona, Penicilina..."
                           className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
@@ -436,7 +500,7 @@ export function NewMedicalCare() {
             )}
           </section>
 
-          {/* BLOCO 2: SINAIS VITAIS E TRIAGEM */}
+          {/* BLOCO 2: SINAIS VITAIS, TRIAGEM E MEDICAÇÕES */}
           <section className="bg-brand-surface border border-slate-800 rounded-2xl p-6 flex flex-col gap-4">
             <h2 className="font-bold text-base text-brand-text border-b border-slate-800 pb-3">
               2. Ocorrência, Sinais Vitais & Triagem
@@ -620,6 +684,86 @@ export function NewMedicalCare() {
                 placeholder="Descreva queixa principal, achados físicos, procedimentos realizados..."
                 className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
               />
+            </div>
+
+            {/* MEDICAÇÕES ADMINISTRADAS NO ATENDIMENTO */}
+            <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
+              <label className="block text-xs font-mono text-brand-primary">
+                MEDICAÇÕES ADMINISTRADAS (OPCIONAL)
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <select
+                  value={selectedMedId}
+                  onChange={(e) => setSelectedMedId(e.target.value)}
+                  className="sm:col-span-5 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
+                >
+                  <option value="">-- Selecione o medicamento --</option>
+                  {availableMedicines.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  type="text"
+                  value={medDosage}
+                  onChange={(e) => setMedDosage(e.target.value)}
+                  placeholder="Dosagem (ex: 500mg IV)"
+                  className="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
+                />
+
+                <input
+                  type="text"
+                  value={medNotes}
+                  onChange={(e) => setMedNotes(e.target.value)}
+                  placeholder="Observação"
+                  className="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleAddMedicine}
+                  disabled={!selectedMedId}
+                  className="sm:col-span-1 bg-brand-primary text-slate-950 font-black rounded-xl py-2.5 text-sm disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+
+              {careData.medicines.length > 0 && (
+                <ul className="flex flex-col gap-2 mt-1">
+                  {careData.medicines.map((item, idx) => (
+                    <li
+                      key={`${item.medicineId}-${idx}`}
+                      className="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-mono"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+                        <span className="text-brand-text font-bold">
+                          {item.medicineName}
+                        </span>
+                        {item.dosage && (
+                          <span className="text-brand-primary">
+                            Dose: {item.dosage}
+                          </span>
+                        )}
+                        {item.notes && (
+                          <span className="text-slate-400">({item.notes})</span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMedicine(idx)}
+                        className="text-red-400 hover:text-red-300 px-2 py-1"
+                      >
+                        Remover
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
 

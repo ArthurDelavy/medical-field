@@ -2,6 +2,8 @@ package com.medicalfield.core.care;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.DynamicInsert;
@@ -14,6 +16,7 @@ import com.medicalfield.core.care.enums.StartClassification;
 import com.medicalfield.core.person.Person;
 import com.medicalfield.core.user.User;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -21,6 +24,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -61,6 +65,10 @@ public class MedicalCare {
     @Enumerated @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private StartClassification startClassification;
     private String description;
+
+    @OneToMany(mappedBy = "medicalCare", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<MedicalCareMedicine> administeredMedicines = new ArrayList<>();
 
     private Instant createdAt;
     private UUID syncId;
