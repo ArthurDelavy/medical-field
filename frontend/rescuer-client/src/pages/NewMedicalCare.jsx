@@ -26,6 +26,30 @@ const CLASSIFICATIONS = [
   { value: "BLACK", label: "PRETO (Óbito / Expectante)" },
 ];
 
+const GLASGOW_EYE = [
+  { value: 4, label: "4 - Espontânea" },
+  { value: 3, label: "3 - Ao comando verbal / som" },
+  { value: 2, label: "2 - À pressão / estímulo doloroso" },
+  { value: 1, label: "1 - Ausente" },
+];
+
+const GLASGOW_VERBAL = [
+  { value: 5, label: "5 - Orientado" },
+  { value: 4, label: "4 - Confuso" },
+  { value: 3, label: "3 - Palavras inapropriadas" },
+  { value: 2, label: "2 - Sons incompreensíveis" },
+  { value: 1, label: "1 - Ausente" },
+];
+
+const GLASGOW_MOTOR = [
+  { value: 6, label: "6 - Obedece a comandos" },
+  { value: 5, label: "5 - Localiza estímulo / dor" },
+  { value: 4, label: "4 - Flexão normal / retirada" },
+  { value: 3, label: "3 - Flexão anormal (decorticação)" },
+  { value: 2, label: "2 - Extensão anormal (descerebração)" },
+  { value: 1, label: "1 - Ausente" },
+];
+
 export function NewMedicalCare() {
   const navigate = useNavigate();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -43,6 +67,12 @@ export function NewMedicalCare() {
   const [selectedMedId, setSelectedMedId] = useState("");
   const [medDosage, setMedDosage] = useState("");
   const [medNotes, setMedNotes] = useState("");
+
+  const [glasgowParts, setGlasgowParts] = useState({
+    eye: 4,
+    verbal: 5,
+    motor: 6,
+  });
 
   const [personData, setPersonData] = useState({
     name: "",
@@ -73,6 +103,11 @@ export function NewMedicalCare() {
     description: "",
     medicines: [],
   });
+
+  const glasgowTotal =
+    Number(glasgowParts.eye) +
+    Number(glasgowParts.verbal) +
+    Number(glasgowParts.motor);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -113,6 +148,20 @@ export function NewMedicalCare() {
 
   const activeRecord =
     !isNewPerson && selectedPersonId ? recordsMap[selectedPersonId] : null;
+
+  const handleGlasgowChange = (part, value) => {
+    const updatedParts = {
+      ...glasgowParts,
+      [part]: Number(value),
+    };
+    const total = updatedParts.eye + updatedParts.verbal + updatedParts.motor;
+
+    setGlasgowParts(updatedParts);
+    setCareData((prev) => ({
+      ...prev,
+      glasgowScale: String(total),
+    }));
+  };
 
   const handleAddMedicine = () => {
     if (!selectedMedId) return;
@@ -170,6 +219,7 @@ export function NewMedicalCare() {
     try {
       const payloadCareData = {
         ...careData,
+        glasgowScale: String(glasgowTotal),
         medicines: careData.medicines.map(({ medicineId, dosage, notes }) => ({
           medicineId: Number(medicineId),
           dosage,
@@ -609,18 +659,79 @@ export function NewMedicalCare() {
 
               <div>
                 <label className="block text-xs font-mono text-slate-400 mb-1">
-                  GLASGOW (3–15)
+                  GLASGOW TOTAL (3–15)
                 </label>
-                <input
-                  type="number"
-                  min={3}
-                  max={15}
-                  value={careData.glasgowScale}
-                  onChange={(e) =>
-                    setCareData({ ...careData, glasgowScale: e.target.value })
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
+                <div className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-brand-primary flex items-center justify-between">
+                  <span>{glasgowTotal}</span>
+                  <span className="text-[11px] text-slate-400">
+                    O{glasgowParts.eye} V{glasgowParts.verbal} M{glasgowParts.motor}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ESCALA DE GLASGOW DESTRINCHADA */}
+            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono text-brand-primary font-bold">
+                  ESCALA DE COMA DE GLASGOW (ECG)
+                </span>
+                <span className="text-xs font-mono text-slate-300">
+                  Pontuação: <strong className="text-brand-primary">{glasgowTotal} / 15</strong>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-mono text-slate-400 mb-1">
+                    ABERTURA OCULAR (1–4)
+                  </label>
+                  <select
+                    value={glasgowParts.eye}
+                    onChange={(e) => handleGlasgowChange("eye", e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
+                  >
+                    {GLASGOW_EYE.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-400 mb-1">
+                    RESPOSTA VERBAL (1–5)
+                  </label>
+                  <select
+                    value={glasgowParts.verbal}
+                    onChange={(e) => handleGlasgowChange("verbal", e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
+                  >
+                    {GLASGOW_VERBAL.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-slate-400 mb-1">
+                    RESPOSTA MOTORA (1–6)
+                  </label>
+                  <select
+                    value={glasgowParts.motor}
+                    onChange={(e) => handleGlasgowChange("motor", e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
+                  >
+                    {GLASGOW_MOTOR.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
