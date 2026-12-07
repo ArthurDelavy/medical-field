@@ -74,179 +74,250 @@ export function People() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-brand-text flex flex-col">
-      <header className="bg-brand-surface border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="px-3 py-1.5 text-xs font-mono bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg transition-all"
-          >
-            ← VOLTAR
-          </button>
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur border-b border-zinc-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded transition-colors"
+            >
+              ← Voltar
+            </button>
 
-          <h1 className="font-sans text-xl font-black text-brand-text">
-            Pacientes <span className="text-brand-primary">& Prontuários</span>
-          </h1>
-        </div>
+            <div className="h-4 w-px bg-zinc-800" />
 
-        <span
-          className={`px-2.5 py-1 rounded-full text-xs font-mono flex items-center gap-1.5 border ${
-            isOnline
-              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-              : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-          }`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isOnline ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+            <div className="flex items-center gap-2.5">
+              <div className="w-2 h-5 bg-brand-primary rounded-xs" />
+              <span className="font-semibold tracking-tight text-base text-zinc-100">
+                Pacientes & Prontuários
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={`px-2.5 py-1 rounded text-xs font-mono flex items-center gap-2 border ${
+              isOnline
+                ? "bg-zinc-900 text-zinc-300 border-zinc-800"
+                : "bg-amber-950/60 text-amber-300 border-amber-800/70"
             }`}
-          />
-          {isOnline ? "ONLINE" : "CACHE OFFLINE"}
-        </span>
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isOnline ? "bg-emerald-500" : "bg-amber-400"
+              }`}
+            />
+            {isOnline ? "Online" : "Cache Offline"}
+          </div>
+        </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col gap-6">
-        <div className="flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar paciente por nome, documento ou e-mail de emergência..."
-            className="flex-1 bg-brand-surface border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-brand-text placeholder-slate-500 focus:outline-none focus:border-brand-primary"
-          />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
+              Cadastro Clínico
+            </h1>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Consulta de identificação, tipagem sanguínea e histórico médico
+            </p>
+          </div>
+
+          <div className="w-full sm:w-96">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filtrar por nome, documento ou contato..."
+              className="w-full bg-zinc-900/70 border border-zinc-800 rounded-md px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
+            />
+          </div>
         </div>
 
         {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-xs font-mono">
+          <div className="px-3.5 py-2.5 bg-red-950/60 border border-red-800/70 rounded-md text-red-300 text-xs">
             {error}
           </div>
         )}
 
-        {isLoading ? (
-          <p className="text-sm font-mono text-slate-400 py-12 text-center">
-            Sincronizando pacientes e prontuários...
-          </p>
-        ) : filteredPersons.length === 0 ? (
-          <div className="text-center py-12 bg-brand-surface border border-dashed border-slate-700 rounded-2xl">
-            <p className="text-slate-400 text-sm">
-              Nenhum paciente encontrado.
-            </p>
+        <section className="border border-zinc-800 rounded-lg bg-zinc-900/30 overflow-hidden flex-1 flex flex-col">
+          <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/60 flex items-center justify-between">
+            <h2 className="text-sm font-medium text-zinc-200">
+              Pacientes Registrados
+            </h2>
+            <span className="text-xs font-mono text-zinc-500">
+              {filteredPersons.length}{" "}
+              {filteredPersons.length === 1 ? "paciente" : "pacientes"}
+            </span>
           </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {filteredPersons.map((person) => {
-              const isExpanded = selectedPersonId === person.id;
-              const record = recordsMap[person.id];
 
-              return (
-                <div
-                  key={person.id}
-                  className="bg-brand-surface border border-slate-800 rounded-2xl overflow-hidden transition-all"
-                >
-                  <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-xs font-mono text-slate-500">
+          {isLoading ? (
+            <div className="py-12 text-center text-xs font-mono text-zinc-500">
+              Sincronizando pacientes e prontuários...
+            </div>
+          ) : filteredPersons.length === 0 ? (
+            <div className="py-14 px-4 text-center">
+              <p className="text-sm text-zinc-400">
+                Nenhum paciente encontrado.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-zinc-800/80">
+              <div className="hidden lg:grid lg:grid-cols-12 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500 bg-zinc-950/40">
+                <div className="col-span-4">Paciente</div>
+                <div className="col-span-2">Tipo Sanguíneo</div>
+                <div className="col-span-4">Documento / Contato</div>
+                <div className="col-span-2 text-right">Prontuário</div>
+              </div>
+
+              {filteredPersons.map((person) => {
+                const isExpanded = selectedPersonId === person.id;
+                const record = recordsMap[person.id];
+
+                return (
+                  <div
+                    key={person.id}
+                    className={`transition-colors ${
+                      isExpanded ? "bg-zinc-900/50" : "hover:bg-zinc-900/40"
+                    }`}
+                  >
+                    <div
+                      onClick={() => handleToggleRecord(person.id)}
+                      className="grid grid-cols-1 lg:grid-cols-12 items-center gap-3 lg:gap-4 px-4 py-3.5 cursor-pointer"
+                    >
+                      <div className="lg:col-span-4 flex items-baseline gap-2.5">
+                        <span className="text-xs font-mono text-zinc-500">
                           #{person.id}
                         </span>
-                        <h2 className="font-bold text-lg text-brand-text">
-                          {person.name}
-                        </h2>
-                        {record?.bloodType && (
-                          <span className="px-2 py-0.5 text-xs font-mono font-bold rounded bg-red-500/15 text-red-400 border border-red-500/30">
+                        <div>
+                          <p className="text-sm font-medium text-zinc-100">
+                            {person.name}
+                          </p>
+                          {person.gender && (
+                            <span className="text-[11px] text-zinc-500">
+                              {person.gender}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-2">
+                        {record?.bloodType ? (
+                          <span className="inline-flex items-center px-2 py-0.5 text-xs font-mono font-semibold rounded bg-red-950/80 text-red-300 border border-red-800/70">
                             {formatBloodType(record.bloodType)}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-mono text-zinc-600">
+                            --
                           </span>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-slate-400 mt-1.5">
-                        <span>DOC: {person.document || "--"}</span>
-                        {person.gender && <span>GÊNERO: {person.gender}</span>}
+                      <div className="lg:col-span-4 text-xs font-mono tabular-nums space-y-0.5">
+                        <p className="text-zinc-300">
+                          <span className="text-zinc-500">DOC: </span>
+                          {person.document || "--"}
+                        </p>
                         {person.emergencyContactEmail && (
-                          <span>EMERGÊNCIA: {person.emergencyContactEmail}</span>
+                          <p className="text-zinc-400 truncate">
+                            <span className="text-zinc-500">CONTATO: </span>
+                            {person.emergencyContactEmail}
+                          </p>
                         )}
+                      </div>
+
+                      <div className="lg:col-span-2 flex lg:justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleRecord(person.id);
+                          }}
+                          className="px-2.5 py-1 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded transition-colors"
+                        >
+                          {isExpanded ? "Ocultar" : "Abrir ficha"}
+                        </button>
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => handleToggleRecord(person.id)}
-                      className="px-4 py-2 text-xs font-mono uppercase bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl transition-all self-start sm:self-center"
-                    >
-                      {isExpanded ? "Ocultar Prontuário" : "Ver Prontuário"}
-                    </button>
-                  </div>
-
-                  {isExpanded && (
-                    <div className="border-t border-slate-800 bg-slate-900/60 p-5">
-                      {!record ? (
-                        <p className="text-xs font-mono text-slate-400">
-                          Nenhum prontuário clínico cadastrado para este paciente.
-                        </p>
-                      ) : (
-                        <div className="flex flex-col gap-4">
-                          <div className="flex items-center justify-between text-xs font-mono text-slate-400 border-b border-slate-800/80 pb-3">
-                            <span>
-                              PRONTUÁRIO #{record.id} • TIPO SANGUÍNEO:{" "}
-                              <strong className="text-red-400">
-                                {formatBloodType(record.bloodType)}
-                              </strong>
-                            </span>
-                            {record.createdAt && (
-                              <span>
-                                CRIADO EM:{" "}
-                                {new Date(record.createdAt).toLocaleDateString("pt-BR")}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                            <div className="bg-slate-950/70 p-3.5 rounded-xl border border-red-500/20">
-                              <span className="font-mono text-red-400 uppercase block mb-1">
-                                Alergias
-                              </span>
-                              <p className="text-slate-200">
-                                {record.allergies || "Nenhuma relatada"}
-                              </p>
-                            </div>
-
-                            <div className="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
-                              <span className="font-mono text-amber-400 uppercase block mb-1">
-                                Comorbidades
-                              </span>
-                              <p className="text-slate-200">
-                                {record.comorbidities || "Nenhuma registrada"}
-                              </p>
-                            </div>
-
-                            <div className="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
-                              <span className="font-mono text-brand-primary uppercase block mb-1">
-                                Uso Contínuo
-                              </span>
-                              <p className="text-slate-200">
-                                {record.continuousUseMedicines || "Nenhum"}
-                              </p>
-                            </div>
-
-                            {record.generalObservations && (
-                              <div className="md:col-span-3 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
-                                <span className="font-mono text-slate-400 uppercase block mb-1">
-                                  Observações Gerais
-                                </span>
-                                <p className="text-slate-200">
-                                  {record.generalObservations}
-                                </p>
+                    {isExpanded && (
+                      <div className="px-4 pb-4 pt-1">
+                        <div className="border border-zinc-800 rounded-md bg-zinc-950/80 p-4">
+                          {!record ? (
+                            <p className="text-xs font-mono text-zinc-500">
+                              Nenhum prontuário clínico cadastrado para este paciente.
+                            </p>
+                          ) : (
+                            <div className="flex flex-col gap-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400 border-b border-zinc-800/80 pb-2.5">
+                                <div className="flex items-center gap-3">
+                                  <span>PRONTUÁRIO #{record.id}</span>
+                                  <span className="text-zinc-700">|</span>
+                                  <span>
+                                    TIPO SANGUÍNEO:{" "}
+                                    <strong className="text-red-300">
+                                      {formatBloodType(record.bloodType)}
+                                    </strong>
+                                  </span>
+                                </div>
+                                {record.createdAt && (
+                                  <span className="text-zinc-500">
+                                    Cadastrado em{" "}
+                                    {new Date(record.createdAt).toLocaleDateString("pt-BR")}
+                                  </span>
+                                )}
                               </div>
-                            )}
-                          </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 border border-zinc-800/90 rounded-md divide-y md:divide-y-0 md:divide-x divide-zinc-800/90 bg-zinc-900/30">
+                                <div className="p-3">
+                                  <span className="text-[11px] font-mono uppercase tracking-wider text-red-400 block mb-1">
+                                    Alergias
+                                  </span>
+                                  <p className="text-xs text-zinc-200 leading-relaxed">
+                                    {record.allergies || "Nenhuma relatada"}
+                                  </p>
+                                </div>
+
+                                <div className="p-3">
+                                  <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400 block mb-1">
+                                    Comorbidades
+                                  </span>
+                                  <p className="text-xs text-zinc-200 leading-relaxed">
+                                    {record.comorbidities || "Nenhuma registrada"}
+                                  </p>
+                                </div>
+
+                                <div className="p-3">
+                                  <span className="text-[11px] font-mono uppercase tracking-wider text-sky-400 block mb-1">
+                                    Uso Contínuo
+                                  </span>
+                                  <p className="text-xs text-zinc-200 leading-relaxed">
+                                    {record.continuousUseMedicines || "Nenhum"}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {record.generalObservations && (
+                                <div className="border border-zinc-800/90 rounded-md bg-zinc-900/30 p-3">
+                                  <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block mb-1">
+                                    Observações Gerais
+                                  </span>
+                                  <p className="text-xs text-zinc-200 leading-relaxed">
+                                    {record.generalObservations}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );

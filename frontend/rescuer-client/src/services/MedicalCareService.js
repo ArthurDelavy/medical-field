@@ -181,3 +181,65 @@ export const submitMedicalCareFlow = async ({
   window.dispatchEvent(new Event("offline-queue-updated"));
   return { mode: "OFFLINE_QUEUED" };
 };
+
+
+
+
+
+
+export const getMedicalCareById = async (id) => {
+  const stringId = String(id);
+  const personsCache = JSON.parse(localStorage.getItem(PERSONS_CACHE_KEY) || "[]");
+  const medicinesCache = JSON.parse(
+    localStorage.getItem("@medicalfield-rescuer:medicines_cache") || "[]"
+  );
+
+  const enrichMedicines = (meds = []) =>
+    meds.map((m) => {
+      const found = medicinesCache.find((item) => String(item.id) === String(m.medicineId));
+      return {
+        ...m,
+        medicineName: m.medicineName || found?.name || `Medicamento #${m.medicineId}`,
+        batchNumber: m.batchNumber || found?.batchNumber || null,
+      };
+    });
+
+  if (stringId.startsWith("offline-")) {
+    const queueId = stringId.replace("offline-", "");
+    const queue = await getPendingQueue();
+    const queueItem = queue.find(
+      (item) => item.type === "CREATE_CARE" && String(item.id) === queueId
+    );
+
+    if (!queueItem) {
+      throw new Error("Atendimento offline não encontrado na fila local.");
+    }
+
+    const person = personsCache.find((p) => p.id === queueItem.payload.personId);
+    return {
+      id: stringId,
+      ...queueItem.payload,
+      personName: person ? person.name : `Paciente #${queueItem.payload.personId}`,
+      medicines: enrichMedicines(queueItem.payload.medicines),
+      isPendingSync: true,
+    };
+  }
+
+  try {
+    const data = await fetchApi(`/atendimento/${id}`);
+    return {
+      ...data,
+      medicines: enrichMedicines(data.medicines),
+    };
+  } catch (error) {
+    const cached = JSON.parse(localStorage.getItem(CARES_CACHE_KEY) || "[]");
+    const found = cached.find((c) => String(c.id) === stringId);
+    if (found) {
+      return {
+        ...found,
+        medicines: enrichMedicines(found.medicines),
+      };
+    }
+    throw error;
+  }
+};

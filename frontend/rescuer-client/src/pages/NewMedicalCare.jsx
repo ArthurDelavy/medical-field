@@ -18,12 +18,12 @@ const BLOOD_TYPES = [
 
 const CLASSIFICATIONS = [
   { value: "", label: "Não classificado" },
-  { value: "RED", label: "VERMELHO (Emergência)" },
-  { value: "ORANGE", label: "LARANJA (Muito Urgente)" },
-  { value: "YELLOW", label: "AMARELO (Urgente)" },
-  { value: "GREEN", label: "VERDE (Pouco Urgente)" },
-  { value: "BLUE", label: "AZUL (Não Urgente)" },
-  { value: "BLACK", label: "PRETO (Óbito / Expectante)" },
+  { value: "RED", label: "Vermelho - Emergência" },
+  { value: "ORANGE", label: "Laranja - Muito Urgente" },
+  { value: "YELLOW", label: "Amarelo - Urgente" },
+  { value: "GREEN", label: "Verde - Pouco Urgente" },
+  { value: "BLUE", label: "Azul - Não Urgente" },
+  { value: "BLACK", label: "Preto - Óbito / Expectante" },
 ];
 
 const GLASGOW_EYE = [
@@ -250,61 +250,75 @@ export function NewMedicalCare() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-brand-text flex flex-col">
-      <header className="bg-brand-surface border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => navigate("/dashboard")}
-            className="px-3 py-1.5 text-xs font-mono bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg transition-all"
-          >
-            ← CANCELAR
-          </button>
-          <h1 className="font-sans text-xl font-black text-brand-text">
-            Novo <span className="text-brand-primary">Atendimento</span>
-          </h1>
-        </div>
+  const inputClass =
+    "w-full bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors";
+  const labelClass = "block text-xs font-medium text-zinc-400 mb-1.5";
 
-        <span
-          className={`px-2.5 py-1 rounded-full text-xs font-mono flex items-center gap-1.5 border ${
-            isOnline
-              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-              : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-          }`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isOnline ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur border-b border-zinc-800">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded transition-colors"
+            >
+              ← Voltar
+            </button>
+
+            <div className="h-4 w-px bg-zinc-800" />
+
+            <div className="flex items-center gap-2.5">
+              <div className="w-2 h-5 bg-brand-primary rounded-xs" />
+              <span className="font-semibold tracking-tight text-base text-zinc-100">
+                Novo Atendimento
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={`px-2.5 py-1 rounded text-xs font-mono flex items-center gap-2 border ${
+              isOnline
+                ? "bg-zinc-900 text-zinc-300 border-zinc-800"
+                : "bg-amber-950/60 text-amber-300 border-amber-800/70"
             }`}
-          />
-          {isOnline ? "ENVIO DIRETO" : "MODO FILA OFFLINE"}
-        </span>
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isOnline ? "bg-emerald-500" : "bg-amber-400"
+              }`}
+            />
+            {isOnline ? "Envio Direto" : "Fila Offline"}
+          </div>
+        </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-6">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs font-mono">
+            <div className="px-3.5 py-2.5 bg-red-950/60 border border-red-800/70 rounded-md text-red-300 text-xs">
               {error}
             </div>
           )}
 
-          {/* BLOCO 1: IDENTIFICAÇÃO DO PACIENTE */}
-          <section className="bg-brand-surface border border-slate-800 rounded-2xl p-6 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-              <h2 className="font-bold text-base text-brand-text">
-                1. Identificação do Paciente
-              </h2>
+          <section className="border border-zinc-800 rounded-lg bg-zinc-900/30 overflow-hidden">
+            <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-mono text-zinc-500">01</span>
+                <h2 className="text-sm font-medium text-zinc-200">
+                  Identificação do Paciente
+                </h2>
+              </div>
 
-              <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-mono">
+              <div className="inline-flex bg-zinc-950 p-0.5 rounded-md border border-zinc-800 text-xs">
                 <button
                   type="button"
                   onClick={() => setIsNewPerson(false)}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3 py-1 rounded transition-colors ${
                     !isNewPerson
-                      ? "bg-brand-primary text-slate-950 font-bold"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-zinc-800 text-zinc-100 font-medium"
+                      : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   Já Cadastrado
@@ -312,10 +326,10 @@ export function NewMedicalCare() {
                 <button
                   type="button"
                   onClick={() => setIsNewPerson(true)}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3 py-1 rounded transition-colors ${
                     isNewPerson
-                      ? "bg-brand-primary text-slate-950 font-bold"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-zinc-800 text-zinc-100 font-medium"
+                      : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   + Novo Paciente
@@ -323,572 +337,592 @@ export function NewMedicalCare() {
               </div>
             </div>
 
-            {!isNewPerson ? (
-              <div className="flex flex-col gap-3">
-                <input
-                  type="text"
-                  value={personSearch}
-                  onChange={(e) => setPersonSearch(e.target.value)}
-                  placeholder="Filtrar paciente por nome ou documento..."
-                  className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                />
-
-                <select
-                  value={selectedPersonId}
-                  onChange={(e) => setSelectedPersonId(e.target.value)}
-                  className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-primary"
-                >
-                  <option value="">-- Selecione o paciente --</option>
-                  {filteredPersons.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} {p.document ? `(Doc: ${p.document})` : ""}
-                    </option>
-                  ))}
-                </select>
-
-                {activeRecord && (
-                  <div className="mt-1 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-mono flex flex-col gap-1">
-                    <span className="text-red-400 font-bold">
-                      ALERTA DE PRONTUÁRIO • TIPO SANGUÍNEO:{" "}
-                      {activeRecord.bloodType || "--"}
-                    </span>
-                    <span className="text-slate-200">
-                      Alergias:{" "}
-                      <strong>{activeRecord.allergies || "Nenhuma relatada"}</strong>
-                    </span>
-                    {activeRecord.comorbidities && (
-                      <span className="text-slate-300">
-                        Comorbidades: {activeRecord.comorbidities}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-mono text-slate-400 mb-1">
-                      NOME COMPLETO *
-                    </label>
+            <div className="p-4 sm:p-5">
+              {!isNewPerson ? (
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       type="text"
-                      maxLength={100}
-                      required={isNewPerson}
-                      value={personData.name}
-                      onChange={(e) =>
-                        setPersonData({ ...personData, name: e.target.value })
-                      }
-                      placeholder="Ex: João da Silva"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
+                      value={personSearch}
+                      onChange={(e) => setPersonSearch(e.target.value)}
+                      placeholder="Filtrar por nome ou documento..."
+                      className={inputClass}
                     />
-                  </div>
 
-                  <div>
-                    <label className="block text-xs font-mono text-slate-400 mb-1">
-                      GÊNERO *
-                    </label>
                     <select
-                      value={personData.gender}
-                      onChange={(e) =>
-                        setPersonData({ ...personData, gender: e.target.value })
-                      }
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
+                      value={selectedPersonId}
+                      onChange={(e) => setSelectedPersonId(e.target.value)}
+                      className={inputClass}
                     >
-                      <option value="M">Masculino (M)</option>
-                      <option value="F">Feminino (F)</option>
+                      <option value="">-- Selecione o paciente --</option>
+                      {filteredPersons.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} {p.document ? `(Doc: ${p.document})` : ""}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-mono text-slate-400 mb-1">
-                      DOCUMENTO (CPF / RG)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={personData.document}
-                      onChange={(e) =>
-                        setPersonData({ ...personData, document: e.target.value })
-                      }
-                      placeholder="39495820485"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-mono text-slate-400 mb-1">
-                      E-MAIL CONTATO DE EMERGÊNCIA
-                    </label>
-                    <input
-                      type="email"
-                      maxLength={100}
-                      value={personData.emergencyContactEmail}
-                      onChange={(e) =>
-                        setPersonData({
-                          ...personData,
-                          emergencyContactEmail: e.target.value,
-                        })
-                      }
-                      placeholder="contato@dominio.com"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                    />
-                  </div>
-                </div>
-
-                {/* PRONTUÁRIO JUNTO AO CADASTRO */}
-                <div className="border-t border-slate-800 pt-4">
-                  <label className="flex items-center gap-2.5 cursor-pointer text-xs font-mono text-brand-primary">
-                    <input
-                      type="checkbox"
-                      checked={includeRecord}
-                      onChange={(e) => setIncludeRecord(e.target.checked)}
-                      className="accent-brand-primary w-4 h-4"
-                    />
-                    CRIAR PRONTUÁRIO CLÍNICO AGORA PARA ESTE PACIENTE
-                  </label>
-
-                  {includeRecord && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
-                      <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">
-                          TIPO SANGUÍNEO
-                        </label>
-                        <select
-                          value={recordData.bloodType}
-                          onChange={(e) =>
-                            setRecordData({
-                              ...recordData,
-                              bloodType: e.target.value,
-                            })
-                          }
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                        >
-                          {BLOOD_TYPES.map((bt) => (
-                            <option key={bt.value} value={bt.value}>
-                              {bt.label}
-                            </option>
-                          ))}
-                        </select>
+                  {activeRecord && (
+                    <div className="mt-1 p-3.5 rounded-md bg-red-950/40 border border-red-800/60 text-xs flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-red-300 font-mono">
+                        <span className="font-semibold">
+                          ALERTA DE PRONTUÁRIO
+                        </span>
+                        <span>
+                          TIPO SANGUÍNEO: {activeRecord.bloodType || "--"}
+                        </span>
                       </div>
-
-                      <div>
-                        <label className="block text-xs font-mono text-red-400 mb-1">
-                          ALERGIAS
-                        </label>
-                        <input
-                          type="text"
-                          value={recordData.allergies}
-                          onChange={(e) =>
-                            setRecordData({
-                              ...recordData,
-                              allergies: e.target.value,
-                            })
-                          }
-                          placeholder="Ex: Dipirona, Penicilina..."
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">
-                          COMORBIDADES
-                        </label>
-                        <input
-                          type="text"
-                          value={recordData.comorbidities}
-                          onChange={(e) =>
-                            setRecordData({
-                              ...recordData,
-                              comorbidities: e.target.value,
-                            })
-                          }
-                          placeholder="Ex: Hipertensão, Diabetes..."
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">
-                          MEDICAÇÕES DE USO CONTÍNUO
-                        </label>
-                        <input
-                          type="text"
-                          value={recordData.continuousUseMedicines}
-                          onChange={(e) =>
-                            setRecordData({
-                              ...recordData,
-                              continuousUseMedicines: e.target.value,
-                            })
-                          }
-                          placeholder="Ex: Metformina 850mg"
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-mono text-slate-400 mb-1">
-                          OBSERVAÇÕES GERAIS DO PRONTUÁRIO
-                        </label>
-                        <input
-                          type="text"
-                          value={recordData.generalObservations}
-                          onChange={(e) =>
-                            setRecordData({
-                              ...recordData,
-                              generalObservations: e.target.value,
-                            })
-                          }
-                          placeholder="Histórico cirúrgico, restrições..."
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                        />
-                      </div>
+                      <p className="text-zinc-200">
+                        <span className="text-zinc-400">Alergias: </span>
+                        <strong>
+                          {activeRecord.allergies || "Nenhuma relatada"}
+                        </strong>
+                      </p>
+                      {activeRecord.comorbidities && (
+                        <p className="text-zinc-300">
+                          <span className="text-zinc-400">Comorbidades: </span>
+                          {activeRecord.comorbidities}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
-              </div>
-            )}
-          </section>
+              ) : (
+                <div className="flex flex-col gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className={labelClass}>Nome completo *</label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        required={isNewPerson}
+                        value={personData.name}
+                        onChange={(e) =>
+                          setPersonData({ ...personData, name: e.target.value })
+                        }
+                        placeholder="Ex: João da Silva"
+                        className={inputClass}
+                      />
+                    </div>
 
-          {/* BLOCO 2: SINAIS VITAIS, TRIAGEM E MEDICAÇÕES */}
-          <section className="bg-brand-surface border border-slate-800 rounded-2xl p-6 flex flex-col gap-4">
-            <h2 className="font-bold text-base text-brand-text border-b border-slate-800 pb-3">
-              2. Ocorrência, Sinais Vitais & Triagem
-            </h2>
-
-            <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1">
-                LOCAL DA OCORRÊNCIA *
-              </label>
-              <input
-                type="text"
-                maxLength={100}
-                required
-                value={careData.location}
-                onChange={(e) =>
-                  setCareData({ ...careData, location: e.target.value })
-                }
-                placeholder="Ex: Em frente à rótula de acesso da cidade"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  PA (mmHg)
-                </label>
-                <input
-                  type="text"
-                  maxLength={20}
-                  value={careData.bloodPressure}
-                  onChange={(e) =>
-                    setCareData({ ...careData, bloodPressure: e.target.value })
-                  }
-                  placeholder="12/8"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  FC (bpm)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={careData.heartRate}
-                  onChange={(e) =>
-                    setCareData({ ...careData, heartRate: e.target.value })
-                  }
-                  placeholder="80"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  FR (irpm)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={careData.respiratoryRate}
-                  onChange={(e) =>
-                    setCareData({ ...careData, respiratoryRate: e.target.value })
-                  }
-                  placeholder="16"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  SpO2 (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={careData.o2Sat}
-                  onChange={(e) =>
-                    setCareData({ ...careData, o2Sat: e.target.value })
-                  }
-                  placeholder="98"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  TEMP (ºC)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={25}
-                  max={45}
-                  value={careData.temperature}
-                  onChange={(e) =>
-                    setCareData({ ...careData, temperature: e.target.value })
-                  }
-                  placeholder="36.5"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-brand-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  GLASGOW TOTAL (3–15)
-                </label>
-                <div className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-brand-primary flex items-center justify-between">
-                  <span>{glasgowTotal}</span>
-                  <span className="text-[11px] text-slate-400">
-                    O{glasgowParts.eye} V{glasgowParts.verbal} M{glasgowParts.motor}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* ESCALA DE GLASGOW DESTRINCHADA */}
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-brand-primary font-bold">
-                  ESCALA DE COMA DE GLASGOW (ECG)
-                </span>
-                <span className="text-xs font-mono text-slate-300">
-                  Pontuação: <strong className="text-brand-primary">{glasgowTotal} / 15</strong>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">
-                    ABERTURA OCULAR (1–4)
-                  </label>
-                  <select
-                    value={glasgowParts.eye}
-                    onChange={(e) => handleGlasgowChange("eye", e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                  >
-                    {GLASGOW_EYE.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">
-                    RESPOSTA VERBAL (1–5)
-                  </label>
-                  <select
-                    value={glasgowParts.verbal}
-                    onChange={(e) => handleGlasgowChange("verbal", e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                  >
-                    {GLASGOW_VERBAL.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">
-                    RESPOSTA MOTORA (1–6)
-                  </label>
-                  <select
-                    value={glasgowParts.motor}
-                    onChange={(e) => handleGlasgowChange("motor", e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-primary"
-                  >
-                    {GLASGOW_MOTOR.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  CLASSIFICAÇÃO MANCHESTER (MTS)
-                </label>
-                <select
-                  value={careData.mtsClassification}
-                  onChange={(e) =>
-                    setCareData({
-                      ...careData,
-                      mtsClassification: e.target.value,
-                    })
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                >
-                  {CLASSIFICATIONS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
-                  TRIAGEM START (MÚLTIPLAS VÍTIMAS)
-                </label>
-                <select
-                  value={careData.startClassification}
-                  onChange={(e) =>
-                    setCareData({
-                      ...careData,
-                      startClassification: e.target.value,
-                    })
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                >
-                  {CLASSIFICATIONS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1">
-                DESCRIÇÃO CLÍNICA / CONDUTA / MEDICAÇÃO ADMINISTRADA
-              </label>
-              <textarea
-                rows={4}
-                maxLength={5000}
-                value={careData.description}
-                onChange={(e) =>
-                  setCareData({ ...careData, description: e.target.value })
-                }
-                placeholder="Descreva queixa principal, achados físicos, procedimentos realizados..."
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-              />
-            </div>
-
-            {/* MEDICAÇÕES ADMINISTRADAS NO ATENDIMENTO */}
-            <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
-              <label className="block text-xs font-mono text-brand-primary">
-                MEDICAÇÕES ADMINISTRADAS (OPCIONAL)
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <select
-                  value={selectedMedId}
-                  onChange={(e) => setSelectedMedId(e.target.value)}
-                  className="sm:col-span-5 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                >
-                  <option value="">-- Selecione o medicamento --</option>
-                  {availableMedicines.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-
-                <input
-                  type="text"
-                  value={medDosage}
-                  onChange={(e) => setMedDosage(e.target.value)}
-                  placeholder="Dosagem (ex: 500mg IV)"
-                  className="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                />
-
-                <input
-                  type="text"
-                  value={medNotes}
-                  onChange={(e) => setMedNotes(e.target.value)}
-                  placeholder="Observação"
-                  className="sm:col-span-3 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-primary"
-                />
-
-                <button
-                  type="button"
-                  onClick={handleAddMedicine}
-                  disabled={!selectedMedId}
-                  className="sm:col-span-1 bg-brand-primary text-slate-950 font-black rounded-xl py-2.5 text-sm disabled:opacity-40"
-                >
-                  +
-                </button>
-              </div>
-
-              {careData.medicines.length > 0 && (
-                <ul className="flex flex-col gap-2 mt-1">
-                  {careData.medicines.map((item, idx) => (
-                    <li
-                      key={`${item.medicineId}-${idx}`}
-                      className="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-mono"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                        <span className="text-brand-text font-bold">
-                          {item.medicineName}
-                        </span>
-                        {item.dosage && (
-                          <span className="text-brand-primary">
-                            Dose: {item.dosage}
-                          </span>
-                        )}
-                        {item.notes && (
-                          <span className="text-slate-400">({item.notes})</span>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveMedicine(idx)}
-                        className="text-red-400 hover:text-red-300 px-2 py-1"
+                    <div>
+                      <label className={labelClass}>Gênero *</label>
+                      <select
+                        value={personData.gender}
+                        onChange={(e) =>
+                          setPersonData({ ...personData, gender: e.target.value })
+                        }
+                        className={inputClass}
                       >
-                        Remover
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                        <option value="M">Masculino (M)</option>
+                        <option value="F">Feminino (F)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>Documento (CPF / RG)</label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={personData.document}
+                        onChange={(e) =>
+                          setPersonData({
+                            ...personData,
+                            document: e.target.value,
+                          })
+                        }
+                        placeholder="39495820485"
+                        className={`${inputClass} font-mono`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={labelClass}>
+                        E-mail contato de emergência
+                      </label>
+                      <input
+                        type="email"
+                        maxLength={100}
+                        value={personData.emergencyContactEmail}
+                        onChange={(e) =>
+                          setPersonData({
+                            ...personData,
+                            emergencyContactEmail: e.target.value,
+                          })
+                        }
+                        placeholder="contato@dominio.com"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t border-zinc-800/80 pt-4">
+                    <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-zinc-200">
+                      <input
+                        type="checkbox"
+                        checked={includeRecord}
+                        onChange={(e) => setIncludeRecord(e.target.checked)}
+                        className="accent-brand-primary w-3.5 h-3.5 rounded"
+                      />
+                      Criar prontuário clínico agora para este paciente
+                    </label>
+
+                    {includeRecord && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 bg-zinc-950/60 p-4 rounded-md border border-zinc-800/90">
+                        <div>
+                          <label className={labelClass}>Tipo sanguíneo</label>
+                          <select
+                            value={recordData.bloodType}
+                            onChange={(e) =>
+                              setRecordData({
+                                ...recordData,
+                                bloodType: e.target.value,
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {BLOOD_TYPES.map((bt) => (
+                              <option key={bt.value} value={bt.value}>
+                                {bt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-red-400 mb-1.5">
+                            Alergias
+                          </label>
+                          <input
+                            type="text"
+                            value={recordData.allergies}
+                            onChange={(e) =>
+                              setRecordData({
+                                ...recordData,
+                                allergies: e.target.value,
+                              })
+                            }
+                            placeholder="Ex: Dipirona, Penicilina..."
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>Comorbidades</label>
+                          <input
+                            type="text"
+                            value={recordData.comorbidities}
+                            onChange={(e) =>
+                              setRecordData({
+                                ...recordData,
+                                comorbidities: e.target.value,
+                              })
+                            }
+                            placeholder="Ex: Hipertensão, Diabetes..."
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className={labelClass}>
+                            Medicações de uso contínuo
+                          </label>
+                          <input
+                            type="text"
+                            value={recordData.continuousUseMedicines}
+                            onChange={(e) =>
+                              setRecordData({
+                                ...recordData,
+                                continuousUseMedicines: e.target.value,
+                              })
+                            }
+                            placeholder="Ex: Metformina 850mg"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>
+                            Observações gerais do prontuário
+                          </label>
+                          <input
+                            type="text"
+                            value={recordData.generalObservations}
+                            onChange={(e) =>
+                              setRecordData({
+                                ...recordData,
+                                generalObservations: e.target.value,
+                              })
+                            }
+                            placeholder="Histórico cirúrgico, restrições..."
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </section>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-4 rounded-2xl bg-brand-primary hover:opacity-90 disabled:opacity-50 text-slate-950 font-black text-sm uppercase tracking-wider transition-all"
-          >
-            {isSubmitting
-              ? "Registrando..."
-              : isOnline
-              ? "Finalizar e Enviar Atendimento"
-              : "Salvar Atendimento na Fila Offline"}
-          </button>
+          <section className="border border-zinc-800 rounded-lg bg-zinc-900/30 overflow-hidden">
+            <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/60 flex items-center gap-2.5">
+              <span className="text-xs font-mono text-zinc-500">02</span>
+              <h2 className="text-sm font-medium text-zinc-200">
+                Ocorrência, Sinais Vitais & Triagem
+              </h2>
+            </div>
+
+            <div className="p-4 sm:p-5 flex flex-col gap-5">
+              <div>
+                <label className={labelClass}>Local da ocorrência *</label>
+                <input
+                  type="text"
+                  maxLength={100}
+                  required
+                  value={careData.location}
+                  onChange={(e) =>
+                    setCareData({ ...careData, location: e.target.value })
+                  }
+                  placeholder="Ex: Em frente à rótula de acesso da cidade"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div>
+                  <label className={labelClass}>PA (mmHg)</label>
+                  <input
+                    type="text"
+                    maxLength={20}
+                    value={careData.bloodPressure}
+                    onChange={(e) =>
+                      setCareData({
+                        ...careData,
+                        bloodPressure: e.target.value,
+                      })
+                    }
+                    placeholder="120/80"
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>FC (bpm)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={careData.heartRate}
+                    onChange={(e) =>
+                      setCareData({ ...careData, heartRate: e.target.value })
+                    }
+                    placeholder="80"
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>FR (irpm)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={careData.respiratoryRate}
+                    onChange={(e) =>
+                      setCareData({
+                        ...careData,
+                        respiratoryRate: e.target.value,
+                      })
+                    }
+                    placeholder="16"
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>SpO₂ (%)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={careData.o2Sat}
+                    onChange={(e) =>
+                      setCareData({ ...careData, o2Sat: e.target.value })
+                    }
+                    placeholder="98"
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Temp (ºC)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={25}
+                    max={45}
+                    value={careData.temperature}
+                    onChange={(e) =>
+                      setCareData({ ...careData, temperature: e.target.value })
+                    }
+                    placeholder="36.5"
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Glasgow (3–15)</label>
+                  <div className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm font-mono tabular-nums flex items-center justify-between">
+                    <span className="font-semibold text-zinc-100">
+                      {glasgowTotal}
+                    </span>
+                    <span className="text-[11px] text-zinc-500">
+                      O{glasgowParts.eye} V{glasgowParts.verbal} M
+                      {glasgowParts.motor}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-950/60 border border-zinc-800/90 rounded-md p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                  <span className="text-xs font-medium text-zinc-300">
+                    Escala de Coma de Glasgow (ECG)
+                  </span>
+                  <span className="text-xs font-mono tabular-nums text-zinc-400">
+                    Total: <strong className="text-zinc-100">{glasgowTotal} / 15</strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={labelClass}>Abertura ocular (1–4)</label>
+                    <select
+                      value={glasgowParts.eye}
+                      onChange={(e) =>
+                        handleGlasgowChange("eye", e.target.value)
+                      }
+                      className={inputClass}
+                    >
+                      {GLASGOW_EYE.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Resposta verbal (1–5)</label>
+                    <select
+                      value={glasgowParts.verbal}
+                      onChange={(e) =>
+                        handleGlasgowChange("verbal", e.target.value)
+                      }
+                      className={inputClass}
+                    >
+                      {GLASGOW_VERBAL.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Resposta motora (1–6)</label>
+                    <select
+                      value={glasgowParts.motor}
+                      onChange={(e) =>
+                        handleGlasgowChange("motor", e.target.value)
+                      }
+                      className={inputClass}
+                    >
+                      {GLASGOW_MOTOR.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>
+                    Classificação Manchester (MTS)
+                  </label>
+                  <select
+                    value={careData.mtsClassification}
+                    onChange={(e) =>
+                      setCareData({
+                        ...careData,
+                        mtsClassification: e.target.value,
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    {CLASSIFICATIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className={labelClass}>
+                    Triagem START (Múltiplas vítimas)
+                  </label>
+                  <select
+                    value={careData.startClassification}
+                    onChange={(e) =>
+                      setCareData({
+                        ...careData,
+                        startClassification: e.target.value,
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    {CLASSIFICATIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>
+                  Descrição clínica / Conduta
+                </label>
+                <textarea
+                  rows={4}
+                  maxLength={5000}
+                  value={careData.description}
+                  onChange={(e) =>
+                    setCareData({ ...careData, description: e.target.value })
+                  }
+                  placeholder="Descreva queixa principal, achados físicos, procedimentos realizados..."
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="border-t border-zinc-800/80 pt-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-zinc-300">
+                    Medicações administradas (Opcional)
+                  </span>
+                  {careData.medicines.length > 0 && (
+                    <span className="text-xs font-mono text-zinc-500">
+                      {careData.medicines.length}{" "}
+                      {careData.medicines.length === 1
+                        ? "adicionada"
+                        : "adicionadas"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <select
+                    value={selectedMedId}
+                    onChange={(e) => setSelectedMedId(e.target.value)}
+                    className="sm:col-span-5 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors"
+                  >
+                    <option value="">-- Selecione o medicamento --</option>
+                    {availableMedicines.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="text"
+                    value={medDosage}
+                    onChange={(e) => setMedDosage(e.target.value)}
+                    placeholder="Dosagem (ex: 500mg IV)"
+                    className="sm:col-span-3 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors"
+                  />
+
+                  <input
+                    type="text"
+                    value={medNotes}
+                    onChange={(e) => setMedNotes(e.target.value)}
+                    placeholder="Observação"
+                    className="sm:col-span-3 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleAddMedicine}
+                    disabled={!selectedMedId}
+                    className="sm:col-span-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium rounded-md py-2 text-sm border border-zinc-700 disabled:opacity-40 transition-colors"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {careData.medicines.length > 0 && (
+                  <div className="border border-zinc-800 rounded-md divide-y divide-zinc-800/80 bg-zinc-950/60 mt-1">
+                    {careData.medicines.map((item, idx) => (
+                      <div
+                        key={`${item.medicineId}-${idx}`}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-medium text-zinc-100">
+                            {item.medicineName}
+                          </span>
+                          {item.dosage && (
+                            <span className="font-mono text-zinc-300 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                              {item.dosage}
+                            </span>
+                          )}
+                          {item.notes && (
+                            <span className="text-zinc-400">{item.notes}</span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMedicine(idx)}
+                          className="text-xs text-zinc-400 hover:text-red-400 transition-colors"
+                        >
+                          Remover
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="px-4 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium border border-zinc-800 transition-colors"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2.5 rounded-md bg-brand-primary hover:bg-brand-hover disabled:opacity-50 text-white font-medium text-sm transition-colors"
+            >
+              {isSubmitting
+                ? "Registrando..."
+                : isOnline
+                ? "Finalizar e Enviar Atendimento"
+                : "Salvar na Fila Offline"}
+            </button>
+          </div>
         </form>
       </main>
     </div>

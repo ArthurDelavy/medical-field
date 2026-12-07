@@ -6,6 +6,7 @@ import { PublicOnlyRoute } from './PublicOnlyRoute';
 import { Medicines } from '../pages/Medicines';
 import { People } from '../pages/People';
 import { NewMedicalCare } from '../pages/NewMedicalCare';
+import { MedicalCareDetails } from '../pages/MedicalCareDetails';
 
 export const AppRoutes = () => {
   return (
@@ -28,6 +29,10 @@ export const AppRoutes = () => {
 
       <Route>
         <Route path="/atendimento/novo" element={<NewMedicalCare />} />
+      </Route>
+
+      <Route>
+        <Route path="/atendimento/:id" element={<MedicalCareDetails />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
