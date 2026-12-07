@@ -1,5 +1,6 @@
 import { fetchApi } from "./api";
 import { enqueueOperation, getPendingQueue } from "./offlineQueueService";
+import { isAppOnline } from "../utils/networkStatus";
 
 const CARES_CACHE_KEY = "@medicalfield-rescuer:cares_cache";
 const PERSONS_CACHE_KEY = "@medicalfield-rescuer:persons_cache";
@@ -103,7 +104,7 @@ export const submitMedicalCareFlow = async ({
     syncId: crypto.randomUUID(),
   };
 
-  if (navigator.onLine) {
+  if (isAppOnline()) {
     try {
       let targetPersonId = Number(selectedPersonId);
 
@@ -133,7 +134,7 @@ export const submitMedicalCareFlow = async ({
 
       return { mode: "ONLINE", data: createdCare };
     } catch (error) {
-      if (navigator.onLine && error.name !== "AbortError" && !error.message.includes("Failed to fetch")) {
+      if (isAppOnline() && error.name !== "AbortError" && !error.message.includes("Failed to fetch")) {
         throw error;
       }
     }

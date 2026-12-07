@@ -1,7 +1,9 @@
+import { isAppOnline } from "../utils/networkStatus";
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export const fetchApi = async (endpoint, options = {}) => {
-  if (!navigator.onLine) {
+  if (!isAppOnline()) {
     throw new Error("Sem conexão com a internet.");
   }
 

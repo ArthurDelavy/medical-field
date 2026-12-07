@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { getAllMedicalCares } from "../services/medicalCareService";
+import { isAppOnline, isForceOffline, setForceOffline } from "../utils/networkStatus";
 
 const MTS_BADGES = {
   RED: {
@@ -38,18 +39,23 @@ export function Dashboard() {
   const [cares, setCares] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(isAppOnline());
+  const [syncPaused, setSyncPaused] = useState(isForceOffline());
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    const updateNetworkState = () => {
+      setIsOnline(isAppOnline());
+      setSyncPaused(isForceOffline());
+    };
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", updateNetworkState);
+    window.addEventListener("offline", updateNetworkState);
+    window.addEventListener("network-mode-changed", updateNetworkState);
 
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", updateNetworkState);
+      window.removeEventListener("offline", updateNetworkState);
+      window.removeEventListener("network-mode-changed", updateNetworkState);
     };
   }, []);
 
@@ -68,6 +74,14 @@ export function Dashboard() {
 
     loadDashboardData();
   }, []);
+
+  const handleToggleSync = () => {
+    const nextState = !syncPaused;
+    setForceOffline(nextState);
+    if (!nextState && navigator.onLine) {
+      window.dispatchEvent(new Event("online"));
+    }
+  };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
@@ -103,8 +117,8 @@ export function Dashboard() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
-            {isSyncingOfflineData && (
+          <div className="flex items-center gap-2.5">
+            {isSyncingOfflineData && !syncPaused && (
               <span className="text-xs font-mono text-sky-400 bg-sky-950/60 border border-sky-800/60 px-2.5 py-1 rounded">
                 Sincronizando...
               </span>
@@ -122,8 +136,20 @@ export function Dashboard() {
                   isOnline ? "bg-emerald-500" : "bg-amber-400"
                 }`}
               />
-              {isOnline ? "Online" : "Offline"}
+              {isOnline ? "Online" : syncPaused ? "Sync Pausado" : "Offline"}
             </div>
+
+            <button
+              type="button"
+              onClick={handleToggleSync}
+              className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                syncPaused
+                  ? "bg-amber-950/80 hover:bg-amber-900/80 text-amber-200 border-amber-700/80"
+                  : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-800"
+              }`}
+            >
+              {syncPaused ? "Retomar Sync" : "Pausar Sync"}
+            </button>
 
             <div className="h-4 w-px bg-zinc-800 hidden sm:block" />
 
