@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getMedicalCareById } from "../services/medicalCareService";
+import { isAppOnline } from "../utils/networkStatus";
 
 const MTS_BADGES = {
   RED: {
@@ -38,28 +39,34 @@ const MTS_BADGES = {
 export function MedicalCareDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const fromAdmin = Boolean(location.state?.fromAdmin);
 
   const [care, setCare] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(fromAdmin ? true : isAppOnline());
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    if (fromAdmin) return;
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    const updateStatus = () => setIsOnline(isAppOnline());
+    window.addEventListener("online", updateStatus);
+    window.addEventListener("offline", updateStatus);
+    window.addEventListener("network-mode-changed", updateStatus);
+
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", updateStatus);
+      window.removeEventListener("offline", updateStatus);
+      window.removeEventListener("network-mode-changed", updateStatus);
     };
-  }, []);
+  }, [fromAdmin]);
 
   useEffect(() => {
     const loadCare = async () => {
       try {
-        const data = await getMedicalCareById(id);
+        const data = await getMedicalCareById(id, { bypassOffline: fromAdmin });
         setCare(data);
       } catch (err) {
         setError(err.message || "Não foi possível carregar o atendimento.");
@@ -69,7 +76,11 @@ export function MedicalCareDetails() {
     };
 
     loadCare();
-  }, [id]);
+  }, [id, fromAdmin]);
+
+  const handleBack = () => {
+    navigate(fromAdmin ? "/admin" : "/dashboard");
+  };
 
   const mts = care?.mtsClassification
     ? MTS_BADGES[care.mtsClassification] || {
@@ -93,7 +104,7 @@ export function MedicalCareDetails() {
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => navigate("/dashboard")}
+              onClick={handleBack}
               className="px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded transition-colors"
             >
               ← Voltar
@@ -106,11 +117,16 @@ export function MedicalCareDetails() {
               <span className="font-semibold tracking-tight text-base text-zinc-100">
                 Ficha de Atendimento
               </span>
+              {fromAdmin && (
+                <span className="px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider bg-zinc-900 text-zinc-300 border border-zinc-700 rounded">
+                  Admin
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {care?.isPendingSync && (
+            {care?.isPendingSync && !fromAdmin && (
               <span className="px-2.5 py-1 rounded text-xs font-mono bg-amber-950/60 text-amber-300 border border-amber-800/70">
                 Pendente Sync
               </span>
@@ -118,17 +134,17 @@ export function MedicalCareDetails() {
 
             <div
               className={`px-2.5 py-1 rounded text-xs font-mono flex items-center gap-2 border ${
-                isOnline
+                fromAdmin || isOnline
                   ? "bg-zinc-900 text-zinc-300 border-zinc-800"
                   : "bg-amber-950/60 text-amber-300 border-amber-800/70"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isOnline ? "bg-emerald-500" : "bg-amber-400"
+                  fromAdmin || isOnline ? "bg-emerald-500" : "bg-amber-400"
                 }`}
               />
-              {isOnline ? "Online" : "Offline"}
+              {fromAdmin ? "Online Direto" : isOnline ? "Online" : "Offline"}
             </div>
           </div>
         </div>

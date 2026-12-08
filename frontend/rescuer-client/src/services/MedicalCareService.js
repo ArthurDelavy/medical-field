@@ -188,7 +188,7 @@ export const submitMedicalCareFlow = async ({
 
 
 
-export const getMedicalCareById = async (id) => {
+export const getMedicalCareById = async (id, { bypassOffline = false } = {}) => {
   const stringId = String(id);
   const personsCache = JSON.parse(localStorage.getItem(PERSONS_CACHE_KEY) || "[]");
   const medicinesCache = JSON.parse(
@@ -227,19 +227,21 @@ export const getMedicalCareById = async (id) => {
   }
 
   try {
-    const data = await fetchApi(`/atendimento/${id}`);
+    const data = await fetchApi(`/atendimento/${id}`, { bypassOffline });
     return {
       ...data,
       medicines: enrichMedicines(data.medicines),
     };
   } catch (error) {
-    const cached = JSON.parse(localStorage.getItem(CARES_CACHE_KEY) || "[]");
-    const found = cached.find((c) => String(c.id) === stringId);
-    if (found) {
-      return {
-        ...found,
-        medicines: enrichMedicines(found.medicines),
-      };
+    if (!bypassOffline) {
+      const cached = JSON.parse(localStorage.getItem(CARES_CACHE_KEY) || "[]");
+      const found = cached.find((c) => String(c.id) === stringId);
+      if (found) {
+        return {
+          ...found,
+          medicines: enrichMedicines(found.medicines),
+        };
+      }
     }
     throw error;
   }

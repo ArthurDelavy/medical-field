@@ -3,8 +3,10 @@ import { isAppOnline } from "../utils/networkStatus";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export const fetchApi = async (endpoint, options = {}) => {
-  if (!isAppOnline()) {
-    throw new Error("Sem conexão com a internet.");
+  const { bypassOffline, ...fetchOptions } = options;
+
+  if (!bypassOffline && !isAppOnline()) {
+    throw new Error("Modo offline ativo");
   }
 
   const token = localStorage.getItem("@medicalfield-rescuer:token");
@@ -12,7 +14,7 @@ export const fetchApi = async (endpoint, options = {}) => {
   const headers = {
     "Content-Type": "application/json",
     ...(token && { Authorization: `Bearer ${token}` }),
-    ...options.headers,
+    ...fetchOptions.headers,
   };
 
   const controller = new AbortController();
@@ -20,7 +22,7 @@ export const fetchApi = async (endpoint, options = {}) => {
 
   try {
     const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
+      ...fetchOptions,
       headers,
       signal: controller.signal,
     });
