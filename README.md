@@ -1,177 +1,75 @@
-# MedicalField - Prontuário Médico de Emergência
+# MedicalField - Prontuário Médico de Emergência (APH)
 
 > **Disciplina:** Arquitetura de Software - Univates (2026/B)  
 > **Professor:** Fabrício Pretto  
-> **Tema:** Sistema Offline-First de Atendimento Pré-Hospitalar com Ecossistema Backend Multilinguagem.
 
 ---
 
-## 📸 Visão Geral do Sistema
+## 🎯 O que é o Projeto
 
-O **MedicalField** é uma plataforma desenvolvida para prover suporte a equipes de resgate e socorristas (ex.: SAMU, ambulâncias em rodovias, áreas de desastre) que atuam em cenários com conectividade de internet instável ou inexistente.
+O **MedicalField** é um sistema **Offline-First** voltado para equipes de Atendimento Pré-Hospitalar (**APH**, como SAMU e Corpo de Bombeiros) que atuam em locais sem acesso garantido à internet.
 
-A solução adota uma abordagem **Offline-First**, permitindo a gravação de dados vitais (sinais vitais, Escala de Glasgow, triagem Manchester/START, medicamentos) em um banco local no dispositivo do socorrista. Assim que a conexão com a internet é restabelecida, o sistema sincroniza os dados pendentes com o servidor central, garantindo idempotência e auditoria.
-
----
-
-## 🏛️ Arquitetura do Sistema
-
-O ecossistema é composto por **3 microsserviços backend em linguagens distintas**, uma **Interface Web Administrativa (Portal)** e uma **Aplicação Cliente (Socorrista)** com banco local embarcado e simulador de rede.
-
-```text
-                               ┌─────────────────────────────────────────┐
-                               │       Portal Admin Web (React/Next)     │
-                               └────────────────────┬────────────────────┘
-                                                    │ (HTTP REST)
-┌─────────────────────────────┐                     │
-│  Cliente Socorrista (React) │                     │
-│ (Offline-First + IndexedDB) │                     │
-└──────────────┬──────────────┘                     │
-               │ HTTP / REST                        │
-               ▼                                    ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                       NUVEM / VM UNIVATES (SERVIDORES)                  │
-│                                                                         │
-│  ┌───────────────────────┐ ┌──────────────────────┐ ┌─────────────────┐ │
-│  │ Servicio 1: JAVA      │ │ Servicio 2: NODE.JS  │ │ Servicio 3:     │ │
-│  │ (Spring Boot)         │ │ (Express/TS)         │ │ PYTHON (FastAPI)│ │
-│  ├───────────────────────┤ ├──────────────────────┤ ├─────────────────┤ │
-│  │ • Auth (JWT)          │ │ • Atendimentos       │ │ • Geração PDF   │ │
-│  │ • Pessoas / Pacientes │ │ • Sync de Fila Off   │ │ • Envio E-mail  │ │
-│  │ • Medicamentos        │ │ • Ingestão de Logs   │ │   (SMTP)        │ │
-│  └───────────┬───────────┘ └──────────┬───────────┘ └────────┬────────┘ │
-│              │                        │                      │          │
-│              └────────────────────────┼──────────────────────┘          │
-│                                       ▼                                 │
-│                       ┌───────────────────────────────┐                 │
-│                       │ Database Central (PostgreSQL) │                 │
-│                       └───────────────────────────────┘                 │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+* **Módulo Socorrista:** Permite registrar sinais vitais, Escala de Glasgow, triagem (Manchester/START) e medicamentos administrados diretamente no banco local do dispositivo. Quando a conexão retorna, os registros pendentes são sincronizados automaticamente com o servidor.
+* **Painel Administrativo:** Permite consultar ocorrências em tempo real, gerar fichas clínicas padronizadas em **PDF** e enviá-las por **e-mail** diretamente para o destinatário informado.
 
 ---
 
-## 🛠️ Tecnologias e Divisão de Responsabilidades
+## 🛠️ Tecnologias Utilizadas
 
-### Backend (Multi-Linguagem)
-
-1. **Serviço 1 — Auth & Core Domain (`Java` / Spring Boot)**
-   * **Porta por padrão:** `8080`
-   * **Responsabilidades:** Autenticação central de profissionais (CRM, COREN, ID Socorrista), emissão de tokens JWT, cadastro e consulta de pessoas/pacientes, prontuários e catálogo de medicamentos.
-   * **Endpoints:**
-     * `POST /auth/login` (Público)
-     * `GET /medicamento` (Autenticado)
-     * `POST /pessoa` (Autenticado)
-     * `GET /prontuario` / `POST /prontuario` / `GET /prontuario/{id}` (Autenticado)
-
-2. **Serviço 2 — Attendance & Sync (`Node.js` / Express + TypeScript)**
-   * **Porta por padrão:** `3000`
-   * **Responsabilidades:** Gestão dos registros de atendimento de emergência, sincronização de fichas gravadas offline e ingestão de logs remotos enviados pelos clientes.
-   * **Endpoints:**
-     * `POST /atendimento` (Autenticado)
-     * `GET /atendimento/{id}` (Autenticado)
-     * `POST /log` (Autenticado - Recepção de logs auditáveis offline)
-
-3. **Serviço 3 — Documents & Notification (`Python` / FastAPI)**
-   * **Porta por padrão:** `8000`
-   * **Responsabilidades:** Processamento assíncrono para geração da Ficha de Atendimento em PDF (`ReportLab`/`pdfkit`) e disparo de e-mails com anexo (`smtplib`).
-   * **Endpoints:**
-     * `GET /atendimento/{id}/pdf` (Autenticado)
-     * `POST /atendimento/{id}/email` (Autenticado)
+* **Frontend:** React, Vite, Tailwind CSS e Dexie.js (IndexedDB para persistência offline).
+* **Backend Core (Porta `8080`):** Java 17+ e Spring Boot - domínio principal, autenticação JWT, persistência e orquestração entre serviços.
+* **Gerador de PDF (Porta `8001`):** Python 3.10+, FastAPI e `fpdf2` - renderização do relatório clínico em PDF.
+* **Disparador de E-mails (Porta `3001`):** Node.js, Express e Nodemailer - envio de e-mails com o PDF anexado via SMTP.
+* **Banco de Dados:** PostgreSQL.
 
 ---
 
-### Frontend & Persistência Local
+## 📌 Design Patterns Aplicados
 
-* **Portal Admin (Web Server):** Desenvolvido em **React / Next.js**. Conecta-se diretamente aos microsserviços centrais para gerenciamento da equipe hospitalar.
-* **Cliente Socorrista (App Mobile/Desktop Web):** Desenvolvido em **React** com **Dexie.js (IndexedDB)** como banco embarcado no navegador.
-  * **Simulador de Conectividade:** Toggle na interface para transição manual entre os modos `ONLINE` e `OFFLINE`.
-  * **Fila Local:** Em modo `OFFLINE`, as gravações são persistidas no IndexedDB. Ao retornar para `ONLINE`, os dados são transmitidos automaticamente para a API central.
-
----
-
-## 🔒 Segurança (JWT) e Auditoria LGPD
-
-### Autenticação Única
-* O login é realizado no serviço Java (`POST /auth/login`), que valida o usuário e gera um token JWT assinado com uma chave secreta (`SECRET_KEY`).
-* Todos os serviços (**Node.js** e **Python**) contam com bibliotecas de validação JWT (`jsonwebtoken` e `PyJWT`) compartilhando a mesma `SECRET_KEY`, eliminando a necessidade de refazer mecanismos de login.
-
-### Middlewares de Log de Auditoria
-Todos os 3 serviços backend contam com um middleware interceptor que registra cada requisição HTTP recebida com os seguintes atributos obrigatórios:
-
-```json
-{
-  "timestamp": "2026-11-07T14:30:00Z",
-  "client_ip": "192.168.1.50",
-  "id_profissional": "CRM-RS-998877",
-  "http_method": "POST",
-  "route": "/atendimento",
-  "status_code": 201,
-  "execution_time_ms": 35
-}
-```
+* **Singleton *(Criacional)*:** Garante uma única instância compartilhada do pool de conexões SMTP no microsserviço Node.js (`SmtpTransporterSingleton`) e nos beans gerenciados pelo Spring Boot.
+* **Builder *(Criacional)*:** Utilizado na construção fluente e imutável dos registros de log e objetos de domínio no Java.
+* **Adapter *(Estrutural)*:** Converte e normaliza os dados recebidos do Spring Boot para a estrutura esperada pelo gerador de PDF em Python (`AtendimentoPdfAdapter`).
+* **Composite *(Estrutural)*:** Estrutura o documento PDF em uma árvore hierárquica de seções (`PdfSection`), permitindo renderizar blocos simples e compostos de forma uniforme.
+* **Strategy *(Comportamental)*:** Permite alternar entre diferentes estratégias de envio de e-mail no Node.js (`SmtpMailStrategy` para envio real via SMTP e `ConsoleMailStrategy` para simulação em desenvolvimento).
+* **Chain of Responsibility *(Comportamental)*:** Encadeamento sequencial de filtros HTTP no Spring Security (`SecurityFilter` -> `RequestLoggingFilter`).
 
 ---
 
-## 📁 Estrutura do Repositório (Monorepo)
-
-```text
-medicalfield/
-├── backend-auth-java/           # Spring Boot (Porta 8080)
-├── backend-attendance-node/     # Express / TypeScript (Porta 3000)
-├── backend-documents-python/    # FastAPI (Porta 8000)
-├── frontend-portal-admin/       # Portal Web (React / Next.js)
-├── frontend-client-socorrista/  # App Cliente (React + IndexedDB)
-└── README.md
-```
-
----
-
-## 🚀 Como Executar o Projeto Localmente
+## 🚀 Como Rodar Localmente
 
 ### Pré-requisitos
-* Java JDK 17+
-* Node.js 18+ & npm/yarn
+* Java JDK 17+ e Maven
 * Python 3.10+
-* PostgreSQL (ou banco relacional configurado)
+* Node.js 18+
+* PostgreSQL rodando localmente
 
-### 1. Inicializando o Backend Java (Spring Boot)
+### 1. Backend Core (`Java / Spring Boot`)
+Configure as credenciais do PostgreSQL e as URLs dos serviços (`services.pdf.url=http://localhost:8001` e `services.email.url=http://localhost:3001`) no `application.properties`:
 ```bash
-cd backend-auth-java
-./mvnw spring-boot:run
+cd backend/core
+./gradlew bootRun
 ```
 
-### 2. Inicializando o Backend Node.js (Express)
+### 2. Gerador de PDF (`Python / FastAPI`)
 ```bash
-cd backend-attendance-node
-npm install
-npm run dev
-```
-
-### 3. Inicializando o Backend Python (FastAPI)
-```bash
-cd backend-documents-python
+cd backend/pdf-generator
 python -m venv venv
-source venv/bin/activate # ou venv\Scripts\activate no Windows
+.\venv\Scripts\activate   # Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+uvicorn main:app --reload --port 8001
 ```
 
-### 4. Inicializando os Frontends (React)
+### 3. Disparador de E-mails (`Node.js / Express`)
+Crie o arquivo `.env` na pasta com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM`:
 ```bash
-# Terminal 1 - Portal Admin
-cd frontend-portal-admin
+cd backend/email-sender
 npm install
-npm run dev
-
-# Terminal 2 - Cliente Socorrista
-cd frontend-client-socorrista
-npm install
-npm run dev
+node index.js
 ```
 
----
-
-## 📌 Padrões de Projeto Aplicados
-
-1. -
+### 4. Frontend (`React / Vite`)
+Configure `VITE_API_URL=http://localhost:8080` no `frontend/.env`:
+```bash
+cd frontend
+npm install
+npm run dev
