@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { openMedicalCarePdf } from "../services/adminService";
+import { openMedicalCarePdf, sendMedicalCareEmail } from "../services/adminService";
 import { getMedicalCareById } from "../services/medicalCareService";
 import { isAppOnline } from "../utils/networkStatus";
 
@@ -50,6 +50,10 @@ export function MedicalCareDetails() {
   const [error, setError] = useState("");
   const [isOnline, setIsOnline] = useState(fromAdmin ? true : isAppOnline());
 
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState(null);
+
   useEffect(() => {
     if (fromAdmin) return;
 
@@ -93,6 +97,30 @@ export function MedicalCareDetails() {
       setError(err.message || "Erro ao gerar o PDF.");
     } finally {
       setIsGeneratingPdf(false);
+    }
+  };
+
+  const handleSendEmail = async (e) => {
+    e.preventDefault();
+    if (!recipientEmail.trim()) return;
+
+    setIsSendingEmail(true);
+    setEmailFeedback(null);
+
+    try {
+      await sendMedicalCareEmail(id, recipientEmail);
+      setEmailFeedback({
+        type: "success",
+        text: `Relatório enviado para ${recipientEmail.trim()}.`,
+      });
+      setRecipientEmail("");
+    } catch (err) {
+      setEmailFeedback({
+        type: "error",
+        text: err.message || "Erro ao enviar relatório por e-mail.",
+      });
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -180,6 +208,55 @@ export function MedicalCareDetails() {
           <div className="px-4 py-3 bg-red-950/60 border border-red-800/70 rounded-md text-red-300 text-xs">
             {error}
           </div>
+        )}
+
+        {fromAdmin && care && (
+          <section className="border border-zinc-800 rounded-lg bg-zinc-900/40 p-4 flex flex-col gap-3">
+            <form
+              onSubmit={handleSendEmail}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="text-xs">
+                <span className="font-medium text-zinc-200 block">
+                  Enviar Relatório por E-mail
+                </span>
+                <span className="text-zinc-500">
+                  Dispara o PDF deste atendimento para o destinatário informado.
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 sm:w-96">
+                <input
+                  type="email"
+                  required
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  placeholder="destinatario@exemplo.com"
+                  disabled={isSendingEmail}
+                  className="flex-1 px-3 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={isSendingEmail || !recipientEmail.trim()}
+                  className="px-3 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 rounded transition-colors disabled:opacity-50 shrink-0"
+                >
+                  {isSendingEmail ? "Enviando..." : "Enviar E-mail"}
+                </button>
+              </div>
+            </form>
+
+            {emailFeedback && (
+              <div
+                className={`px-3 py-2 rounded text-xs border ${
+                  emailFeedback.type === "success"
+                    ? "bg-emerald-950/60 border-emerald-800/70 text-emerald-300"
+                    : "bg-red-950/60 border-red-800/70 text-red-300"
+                }`}
+              >
+                {emailFeedback.text}
+              </div>
+            )}
+          </section>
         )}
 
         {isLoading ? (

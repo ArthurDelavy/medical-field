@@ -1,6 +1,7 @@
 package com.medicalfield.core.care;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -11,10 +12,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.medicalfield.core.care.dto.MedicalCareResponse;
 import com.medicalfield.core.care.dto.NewMedicalCareRequest;
+import com.medicalfield.core.services.EmailService;
 import com.medicalfield.core.services.PdfService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +36,7 @@ public class MedicalCareController {
     
     private final MedicalCareService mcrSvc;
     private final PdfService pdfSvc;
+    private final EmailService emailSvc;
 
 
     @GetMapping
@@ -104,5 +108,17 @@ public class MedicalCareController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=atendimento-" + careId + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfBytes);
+    }
+
+
+    @PostMapping("/{id}/email")
+    @Operation(summary = "Envia o PDF de um atendimento específico por e-mail")
+        @SecurityRequirement(name = "BearerToken")
+        @ApiResponse(responseCode = "200", description = "Enviado com sucesso!")
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", content = @Content)
+    public ResponseEntity<Map<String, String>> sendEmail(@PathVariable int id, @RequestParam String email) {
+        emailSvc.sendMedicalCareReport(id, email);
+        return ResponseEntity.ok(Map.of("message", "Relatório enviado por e-mail com sucesso."));
     }
 }

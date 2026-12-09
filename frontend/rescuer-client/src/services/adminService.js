@@ -56,3 +56,11 @@ export const openMedicalCarePdf = async (careId) => {
   window.open(pdfUrl, "_blank", "noopener,noreferrer");
   setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
 };
+
+
+export async function sendMedicalCareEmail(careId, email) {
+  return fetchApi(`/atendimento/${careId}/email?email=${encodeURIComponent(email.trim())}`, {
+    method: "POST",
+    timeout: 30000,
+  });
+}

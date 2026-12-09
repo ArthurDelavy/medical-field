@@ -38,6 +38,13 @@ export const fetchApi = async (endpoint, options = {}) => {
 
     const text = await response.text();
     return text ? JSON.parse(text) : null;
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error("O servidor demorou muito para responder. Tente novamente.", {
+        cause: err,
+      });
+    }
+    throw err;
   } finally {
     clearTimeout(timeoutId);
   }
