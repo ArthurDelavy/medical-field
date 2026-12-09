@@ -43,3 +43,16 @@ export const createAdminMedicine = async (medicineData) => {
 export const getAdminMedicalCares = async () => {
   return await fetchApi("/atendimento", { bypassOffline: true });
 };
+
+
+export const openMedicalCarePdf = async (careId) => {
+  const pdfBlob = await fetchApi(`/atendimento/${careId}/pdf`, {
+    bypassOffline: true,
+    responseType: "blob",
+    timeout: 15000,
+  });
+
+  const pdfUrl = URL.createObjectURL(pdfBlob);
+  window.open(pdfUrl, "_blank", "noopener,noreferrer");
+  setTimeout(() => URL.revokeObjectURL(pdfUrl), 60_000);
+};

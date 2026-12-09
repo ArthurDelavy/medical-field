@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { openMedicalCarePdf } from "../services/adminService";
 import { getMedicalCareById } from "../services/medicalCareService";
 import { isAppOnline } from "../utils/networkStatus";
 
@@ -45,6 +46,7 @@ export function MedicalCareDetails() {
 
   const [care, setCare] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [error, setError] = useState("");
   const [isOnline, setIsOnline] = useState(fromAdmin ? true : isAppOnline());
 
@@ -80,6 +82,18 @@ export function MedicalCareDetails() {
 
   const handleBack = () => {
     navigate(fromAdmin ? "/admin" : "/dashboard");
+  };
+
+  const handleGeneratePdf = async () => {
+    setIsGeneratingPdf(true);
+    setError("");
+    try {
+      await openMedicalCarePdf(id);
+    } catch (err) {
+      setError(err.message || "Erro ao gerar o PDF.");
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   const mts = care?.mtsClassification
@@ -126,6 +140,17 @@ export function MedicalCareDetails() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {fromAdmin && care && (
+              <button
+                type="button"
+                onClick={handleGeneratePdf}
+                disabled={isGeneratingPdf}
+                className="px-3 py-1.5 text-xs font-medium bg-brand-primary hover:bg-brand-hover text-white rounded transition-colors disabled:opacity-50"
+              >
+                {isGeneratingPdf ? "Gerando PDF..." : "Gerar PDF"}
+              </button>
+            )}
+
             {care?.isPendingSync && !fromAdmin && (
               <span className="px-2.5 py-1 rounded text-xs font-mono bg-amber-950/60 text-amber-300 border border-amber-800/70">
                 Pendente Sync
@@ -151,13 +176,15 @@ export function MedicalCareDetails() {
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+        {error && (
+          <div className="px-4 py-3 bg-red-950/60 border border-red-800/70 rounded-md text-red-300 text-xs">
+            {error}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="py-16 text-center text-xs font-mono text-zinc-500">
             Carregando registro clínico...
-          </div>
-        ) : error ? (
-          <div className="px-4 py-3 bg-red-950/60 border border-red-800/70 rounded-md text-red-300 text-xs">
-            {error}
           </div>
         ) : care ? (
           <>

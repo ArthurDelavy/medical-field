@@ -2,7 +2,9 @@ package com.medicalfield.core.care;
 
 import java.util.List;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.medicalfield.core.care.dto.MedicalCareResponse;
 import com.medicalfield.core.care.dto.NewMedicalCareRequest;
+import com.medicalfield.core.services.PdfService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 public class MedicalCareController {
     
     private final MedicalCareService mcrSvc;
+    private final PdfService pdfSvc;
 
 
     @GetMapping
@@ -82,5 +86,23 @@ public class MedicalCareController {
     public ResponseEntity<MedicalCareResponse> newRecord(@RequestBody @Valid NewMedicalCareRequest data) {
         MedicalCareResponse responseData = new MedicalCareResponse(mcrSvc.newRecord(data));
         return ResponseEntity.status(HttpStatus.CREATED).body(responseData);
+    }
+
+
+
+
+    @GetMapping("/{careId}/pdf")
+    @Operation(summary = "Obtém o PDF de um atendimento específico")
+        @SecurityRequirement(name = "BearerToken")
+        @ApiResponse(responseCode = "200", description = "Listado com sucesso!")
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", content = @Content)
+    public ResponseEntity<byte[]> getPdf(@PathVariable int careId) {
+        byte[] pdfBytes = pdfSvc.generatePdf(careId);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=atendimento-" + careId + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

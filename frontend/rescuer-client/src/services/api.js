@@ -3,7 +3,7 @@ import { isAppOnline } from "../utils/networkStatus";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export const fetchApi = async (endpoint, options = {}) => {
-  const { bypassOffline, ...fetchOptions } = options;
+  const { bypassOffline, responseType, timeout = 3000, ...fetchOptions } = options;
 
   if (!bypassOffline && !isAppOnline()) {
     throw new Error("Modo offline ativo");
@@ -18,7 +18,7 @@ export const fetchApi = async (endpoint, options = {}) => {
   };
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3000);
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
     const response = await fetch(`${API_URL}${endpoint}`, {
@@ -32,7 +32,12 @@ export const fetchApi = async (endpoint, options = {}) => {
       throw new Error(errorData.message || "Erro na requisição");
     }
 
-    return response.json();
+    if (responseType === "blob") {
+      return await response.blob();
+    }
+
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
   } finally {
     clearTimeout(timeoutId);
   }
