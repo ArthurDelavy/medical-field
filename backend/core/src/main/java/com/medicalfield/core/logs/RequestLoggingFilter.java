@@ -3,6 +3,7 @@ package com.medicalfield.core.logs;
 import java.io.IOException;
 import java.time.Instant;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -38,14 +39,23 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
             long durationMs = System.currentTimeMillis() - startTime;
             String route = request.getRequestURI();
 
-            if (!"OPTIONS".equalsIgnoreCase(request.getMethod()) && !route.startsWith("/swagger-ui") && !route.startsWith("/v3/api-docs")) {
+            if (!"GET".equalsIgnoreCase(request.getMethod()) && 
+                !"OPTIONS".equalsIgnoreCase(request.getMethod()) &&
+                !route.startsWith("/swagger-ui") &&
+                !route.startsWith("/v3/api-docs"))
+            {
+                
+                
                 String fullRoute = request.getQueryString() != null
-                        ? route + "?" + request.getQueryString()
-                        : route;
+                    ? route + "?" + request.getQueryString()
+                    : route;
 
                 String userIdentity = "anonymous";
                 Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-                if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof User user) userIdentity = user.getIdentity();
+                if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+                    if (auth.getPrincipal() instanceof User user) userIdentity = user.getIdentity();
+                    else userIdentity = auth.getName();
+                }
 
                 RequestLog logEntry = RequestLog.builder()
                         .userIdentity(userIdentity)
