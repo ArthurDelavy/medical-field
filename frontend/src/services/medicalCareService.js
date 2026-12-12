@@ -97,7 +97,7 @@ export const submitMedicalCareFlow = async ({
     description: careData.description?.trim() || null,
     medicines: (careData.medicines || []).map((m) => ({
       medicineId: Number(m.medicineId),
-      dosage: m.dosage.trim(),
+      dosage: m.dosage?.trim() || null,
       notes: m.notes?.trim() || null,
     })),
     createdAt: nowIso,
@@ -182,11 +182,6 @@ export const submitMedicalCareFlow = async ({
   window.dispatchEvent(new Event("offline-queue-updated"));
   return { mode: "OFFLINE_QUEUED" };
 };
-
-
-
-
-
 
 export const getMedicalCareById = async (id, { bypassOffline = false } = {}) => {
   const stringId = String(id);

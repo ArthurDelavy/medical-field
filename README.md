@@ -62,7 +62,7 @@ uvicorn main:app --reload --port 8001
 ### 3. Disparador de E-mails (`Node.js / Express`)
 Crie o arquivo `.env` na pasta com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM`:
 ```bash
-cd backend/email-sender
+cd backend/mail-sender
 npm install
 node index.js
 ```

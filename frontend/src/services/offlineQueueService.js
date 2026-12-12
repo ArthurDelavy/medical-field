@@ -1,10 +1,11 @@
 import { fetchApi } from "./api";
+import { isAppOnline } from "../utils/networkStatus";
 
 const DB_NAME = "medicalfield_offline_db";
 const DB_VERSION = 1;
 const STORE_NAME = "sync_queue";
 
-
+let isProcessing = false;
 
 const openDB = () =>
   new Promise((resolve, reject) => {
@@ -21,12 +22,8 @@ const openDB = () =>
     request.onerror = () => reject(request.error);
   });
 
-
-
-
-  export const enqueueOperation = async (operation) => {
+export const enqueueOperation = async (operation) => {
   const db = await openDB();
-
 
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
@@ -40,14 +37,10 @@ const openDB = () =>
   });
 };
 
-
-
 export const getPendingQueue = async () => {
+  const db = await openDB();
 
-    const db = await openDB();
-
-
-    return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
     const store = tx.objectStore(STORE_NAME);
     const req = store.getAll();
@@ -55,7 +48,6 @@ export const getPendingQueue = async () => {
     req.onerror = () => reject(req.error);
   });
 };
-
 
 const removeQueueItem = async (id) => {
   const db = await openDB();
@@ -69,15 +61,33 @@ const removeQueueItem = async (id) => {
   });
 };
 
+const replaceTempPersonIdInQueue = async (tempId, realId) => {
+  const db = await openDB();
 
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.getAll();
 
+    req.onsuccess = () => {
+      const items = req.result || [];
+      for (const item of items) {
+        if (item.payload?.personId === tempId) {
+          item.payload.personId = realId;
+          store.put(item);
+        }
+      }
+    };
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+};
 
 export const clearOfflineQueue = async () => {
+  const db = await openDB();
 
-    const db = await openDB();
-
-
-    return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
     const req = store.clear();
@@ -87,59 +97,67 @@ export const clearOfflineQueue = async () => {
 };
 
 export const processSyncQueue = async () => {
-  if (!navigator.onLine) return { synced: 0, remaining: (await getPendingQueue()).length };
+  if (!isAppOnline() || isProcessing) {
+    return { synced: 0, remaining: 0 };
+  }
 
-  const queue = await getPendingQueue();
-  if (queue.length === 0) return { synced: 0, remaining: 0 };
+  isProcessing = true;
 
   const resolvedPersonIds = {};
   let syncedCount = 0;
 
-  for (const item of queue) {
-    try {
-      const payload = { ...item.payload };
-
-      if (payload.personId && payload.personId < 0) {
-        const realId = resolvedPersonIds[payload.personId];
-        if (!realId) {
-          break;
-        }
-        payload.personId = realId;
-      }
-
-
-
-      if (item.type === "CREATE_PERSON") {
-        const createdPerson = await fetchApi("/persons", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-
-        if (item.tempPersonId && createdPerson?.id) {
-          resolvedPersonIds[item.tempPersonId] = createdPerson.id;
-        }
-
-
-    } else if (item.type === "CREATE_RECORD") {
-        await fetchApi("/medical-records", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-
-    } else if (item.type === "CREATE_CARE") {
-        await fetchApi("/medical-cares", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      }
-
-      await removeQueueItem(item.id);
-      syncedCount++;
-
-    } catch (err) {
-      console.error(`Erro ao sincronizar item #${item.id} (${item.type}):`, err);
-      break;
+  try {
+    const queue = await getPendingQueue();
+    if (queue.length === 0) {
+      return { synced: 0, remaining: 0 };
     }
+
+    for (const item of queue) {
+      try {
+        const payload = { ...item.payload };
+
+        if (payload.personId && payload.personId < 0) {
+          const realId = resolvedPersonIds[payload.personId];
+          if (!realId) {
+            console.warn(
+              `Item #${item.id} (${item.type}) aguardando ID real da pessoa (${payload.personId}).`
+            );
+            break;
+          }
+          payload.personId = realId;
+        }
+
+        if (item.type === "CREATE_PERSON") {
+          const createdPerson = await fetchApi("/pessoa", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+
+          if (item.tempPersonId && createdPerson?.id) {
+            resolvedPersonIds[item.tempPersonId] = createdPerson.id;
+            await replaceTempPersonIdInQueue(item.tempPersonId, createdPerson.id);
+          }
+        } else if (item.type === "CREATE_RECORD") {
+          await fetchApi("/prontuario", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+        } else if (item.type === "CREATE_CARE") {
+          await fetchApi("/atendimento", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+        }
+
+        await removeQueueItem(item.id);
+        syncedCount++;
+      } catch (err) {
+        console.error(`Erro ao sincronizar item #${item.id} (${item.type}):`, err);
+        break;
+      }
+    }
+  } finally {
+    isProcessing = false;
   }
 
   const remaining = (await getPendingQueue()).length;

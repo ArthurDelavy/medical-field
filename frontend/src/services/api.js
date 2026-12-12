@@ -3,7 +3,7 @@ import { isAppOnline } from "../utils/networkStatus";
 const API_URL = import.meta.env.VITE_API_URL;
 
 export const fetchApi = async (endpoint, options = {}) => {
-  const { bypassOffline, responseType, timeout = 3000, ...fetchOptions } = options;
+  const { bypassOffline, responseType, timeout = 30000, ...fetchOptions } = options;
 
   if (!bypassOffline && !isAppOnline()) {
     throw new Error("Modo offline ativo");

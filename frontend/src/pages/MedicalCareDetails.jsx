@@ -6,32 +6,32 @@ import { isAppOnline } from "../utils/networkStatus";
 
 const MTS_BADGES = {
   RED: {
-    label: "Vermelho — Emergência",
+    label: "Vermelho - Emergência",
     tag: "bg-red-950/80 text-red-300 border-red-800/70",
     bar: "bg-red-500",
   },
   ORANGE: {
-    label: "Laranja — Muito Urgente",
+    label: "Laranja - Muito Urgente",
     tag: "bg-orange-950/80 text-orange-300 border-orange-800/70",
     bar: "bg-orange-500",
   },
   YELLOW: {
-    label: "Amarelo — Urgente",
+    label: "Amarelo - Urgente",
     tag: "bg-amber-950/80 text-amber-300 border-amber-800/70",
     bar: "bg-amber-400",
   },
   GREEN: {
-    label: "Verde — Pouco Urgente",
+    label: "Verde - Pouco Urgente",
     tag: "bg-emerald-950/80 text-emerald-300 border-emerald-800/70",
     bar: "bg-emerald-500",
   },
   BLUE: {
-    label: "Azul — Não Urgente",
+    label: "Azul - Não Urgente",
     tag: "bg-sky-950/80 text-sky-300 border-sky-800/70",
     bar: "bg-sky-500",
   },
   BLACK: {
-    label: "Preto — Óbito / Expectante",
+    label: "Preto - Óbito / Expectante",
     tag: "bg-zinc-900 text-zinc-300 border-zinc-700",
     bar: "bg-zinc-500",
   },

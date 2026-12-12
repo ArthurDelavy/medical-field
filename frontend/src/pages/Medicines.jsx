@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllMedicines } from "../services/medicineService";
+import { isAppOnline } from "../utils/networkStatus";
+
+const compareAlphabetical = (a, b) =>
+  String(a || "")
+    .trim()
+    .localeCompare(String(b || "").trim(), "pt-BR", {
+      sensitivity: "base",
+      numeric: true,
+    });
 
 export function Medicines() {
   const navigate = useNavigate();
@@ -9,17 +18,18 @@ export function Medicines() {
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(isAppOnline());
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    const syncNetworkState = () => setIsOnline(isAppOnline());
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", syncNetworkState);
+    window.addEventListener("offline", syncNetworkState);
+    window.addEventListener("network-mode-changed", syncNetworkState);
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", syncNetworkState);
+      window.removeEventListener("offline", syncNetworkState);
+      window.removeEventListener("network-mode-changed", syncNetworkState);
     };
   }, []);
 
@@ -27,7 +37,7 @@ export function Medicines() {
     const loadMedicines = async () => {
       try {
         const data = await getAllMedicines();
-        setMedicines(data);
+        setMedicines(Array.isArray(data) ? data : []);
       } catch (err) {
         setError(err.message || "Não foi possível carregar os medicamentos.");
         console.error(err);
@@ -66,14 +76,16 @@ export function Medicines() {
     };
   };
 
-  const filteredMedicines = medicines.filter((med) => {
-    const term = search.toLowerCase();
-    return (
-      med.name?.toLowerCase().includes(term) ||
-      med.manufacturer?.toLowerCase().includes(term) ||
-      med.batchNumber?.toLowerCase().includes(term)
-    );
-  });
+  const filteredMedicines = medicines
+    .filter((med) => {
+      const term = search.toLowerCase();
+      return (
+        med.name?.toLowerCase().includes(term) ||
+        med.manufacturer?.toLowerCase().includes(term) ||
+        med.batchNumber?.toLowerCase().includes(term)
+      );
+    })
+    .sort((a, b) => compareAlphabetical(a.name, b.name));
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">

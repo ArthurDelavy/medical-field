@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllPersons, syncAllMedicalRecords } from "../services/personService";
+import { isAppOnline } from "../utils/networkStatus";
 
 const BLOOD_TYPE_LABELS = {
   A_POSITIVE: "A+",
@@ -13,6 +14,14 @@ const BLOOD_TYPE_LABELS = {
   O_NEGATIVE: "O-",
 };
 
+const compareAlphabetical = (a, b) =>
+  String(a || "")
+    .trim()
+    .localeCompare(String(b || "").trim(), "pt-BR", {
+      sensitivity: "base",
+      numeric: true,
+    });
+
 export function People() {
   const navigate = useNavigate();
 
@@ -21,18 +30,19 @@ export function People() {
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(isAppOnline());
   const [selectedPersonId, setSelectedPersonId] = useState(null);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    const syncNetworkState = () => setIsOnline(isAppOnline());
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", syncNetworkState);
+    window.addEventListener("offline", syncNetworkState);
+    window.addEventListener("network-mode-changed", syncNetworkState);
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", syncNetworkState);
+      window.removeEventListener("offline", syncNetworkState);
+      window.removeEventListener("network-mode-changed", syncNetworkState);
     };
   }, []);
 
@@ -40,9 +50,10 @@ export function People() {
     const loadPersonsAndRecords = async () => {
       try {
         const personsData = await getAllPersons();
-        setPersons(personsData);
+        const safePersons = Array.isArray(personsData) ? personsData : [];
+        setPersons(safePersons);
 
-        const allRecords = await syncAllMedicalRecords(personsData);
+        const allRecords = await syncAllMedicalRecords(safePersons);
         setRecordsMap(allRecords);
       } catch (err) {
         setError(err.message || "Não foi possível carregar os pacientes.");
@@ -64,14 +75,16 @@ export function People() {
     return BLOOD_TYPE_LABELS[bloodType] || bloodType;
   };
 
-  const filteredPersons = persons.filter((p) => {
-    const term = search.toLowerCase();
-    return (
-      p.name?.toLowerCase().includes(term) ||
-      p.document?.toLowerCase().includes(term) ||
-      p.emergencyContactEmail?.toLowerCase().includes(term)
-    );
-  });
+  const filteredPersons = persons
+    .filter((p) => {
+      const term = search.toLowerCase();
+      return (
+        p.name?.toLowerCase().includes(term) ||
+        p.document?.toLowerCase().includes(term) ||
+        p.emergencyContactEmail?.toLowerCase().includes(term)
+      );
+    })
+    .sort((a, b) => compareAlphabetical(a.name, b.name));
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
@@ -297,16 +310,14 @@ export function People() {
                                 </div>
                               </div>
 
-                              {record.generalObservations && (
-                                <div className="border border-zinc-800/90 rounded-md bg-zinc-900/30 p-3">
-                                  <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block mb-1">
-                                    Observações Gerais
-                                  </span>
-                                  <p className="text-xs text-zinc-200 leading-relaxed">
-                                    {record.generalObservations}
-                                  </p>
-                                </div>
-                              )}
+                              <div className="border border-zinc-800/90 rounded-md bg-zinc-900/30 p-3">
+                                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block mb-1">
+                                  Observações Gerais / Descrição
+                                </span>
+                                <p className="text-xs text-zinc-200 leading-relaxed">
+                                  {record.generalObservations || "Nenhuma observação registrada"}
+                                </p>
+                              </div>
                             </div>
                           )}
                         </div>

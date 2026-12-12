@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getAllPersons, syncAllMedicalRecords } from "../services/personService";
 import { submitMedicalCareFlow } from "../services/medicalCareService";
 import { getAllMedicines } from "../services/medicineService";
+import { isAppOnline } from "../utils/networkStatus";
 
 const BLOOD_TYPES = [
   { value: "", label: "Não informado" },
@@ -23,7 +24,6 @@ const CLASSIFICATIONS = [
   { value: "YELLOW", label: "Amarelo - Urgente" },
   { value: "GREEN", label: "Verde - Pouco Urgente" },
   { value: "BLUE", label: "Azul - Não Urgente" },
-  { value: "BLACK", label: "Preto - Óbito / Expectante" },
 ];
 
 const GLASGOW_EYE = [
@@ -52,7 +52,7 @@ const GLASGOW_MOTOR = [
 
 export function NewMedicalCare() {
   const navigate = useNavigate();
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(isAppOnline());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -110,13 +110,14 @@ export function NewMedicalCare() {
     Number(glasgowParts.motor);
 
   useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
+    const syncNetworkState = () => setIsOnline(isAppOnline());
+    window.addEventListener("online", syncNetworkState);
+    window.addEventListener("offline", syncNetworkState);
+    window.addEventListener("network-mode-changed", syncNetworkState);
     return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", syncNetworkState);
+      window.removeEventListener("offline", syncNetworkState);
+      window.removeEventListener("network-mode-changed", syncNetworkState);
     };
   }, []);
 
@@ -806,107 +807,113 @@ export function NewMedicalCare() {
                   onChange={(e) =>
                     setCareData({ ...careData, description: e.target.value })
                   }
-                  placeholder="Descreva queixa principal, achados físicos, procedimentos realizados..."
+                  placeholder="Relato do ocorrido, avaliação primária/secundária..."
                   className={inputClass}
                 />
-              </div>
-
-              <div className="border-t border-zinc-800/80 pt-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-zinc-300">
-                    Medicações administradas (Opcional)
-                  </span>
-                  {careData.medicines.length > 0 && (
-                    <span className="text-xs font-mono text-zinc-500">
-                      {careData.medicines.length}{" "}
-                      {careData.medicines.length === 1
-                        ? "adicionada"
-                        : "adicionadas"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <select
-                    value={selectedMedId}
-                    onChange={(e) => setSelectedMedId(e.target.value)}
-                    className="sm:col-span-5 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-zinc-600 transition-colors"
-                  >
-                    <option value="">-- Selecione o medicamento --</option>
-                    {availableMedicines.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <input
-                    type="text"
-                    value={medDosage}
-                    onChange={(e) => setMedDosage(e.target.value)}
-                    placeholder="Dosagem (ex: 500mg IV)"
-                    className="sm:col-span-3 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors"
-                  />
-
-                  <input
-                    type="text"
-                    value={medNotes}
-                    onChange={(e) => setMedNotes(e.target.value)}
-                    placeholder="Observação"
-                    className="sm:col-span-3 bg-zinc-950/80 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleAddMedicine}
-                    disabled={!selectedMedId}
-                    className="sm:col-span-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium rounded-md py-2 text-sm border border-zinc-700 disabled:opacity-40 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-
-                {careData.medicines.length > 0 && (
-                  <div className="border border-zinc-800 rounded-md divide-y divide-zinc-800/80 bg-zinc-950/60 mt-1">
-                    {careData.medicines.map((item, idx) => (
-                      <div
-                        key={`${item.medicineId}-${idx}`}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="font-medium text-zinc-100">
-                            {item.medicineName}
-                          </span>
-                          {item.dosage && (
-                            <span className="font-mono text-zinc-300 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-                              {item.dosage}
-                            </span>
-                          )}
-                          {item.notes && (
-                            <span className="text-zinc-400">{item.notes}</span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveMedicine(idx)}
-                          className="text-xs text-zinc-400 hover:text-red-400 transition-colors"
-                        >
-                          Remover
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
           </section>
 
-          <div className="flex items-center justify-end gap-3 pt-1">
+          <section className="border border-zinc-800 rounded-lg bg-zinc-900/30 overflow-hidden">
+            <div className="px-4 py-3 border-b border-zinc-800 bg-zinc-900/60 flex items-center gap-2.5">
+              <span className="text-xs font-mono text-zinc-500">03</span>
+              <h2 className="text-sm font-medium text-zinc-200">
+                Medicações Administradas
+              </h2>
+            </div>
+
+            <div className="p-4 sm:p-5 flex flex-col gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-4">
+                  <label className={labelClass}>Medicamento</label>
+                  <select
+                    value={selectedMedId}
+                    onChange={(e) => setSelectedMedId(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">-- Selecione --</option>
+                    {availableMedicines.map((med) => (
+                      <option key={med.id} value={med.id}>
+                        {med.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className={labelClass}>Dosagem</label>
+                  <input
+                    type="text"
+                    value={medDosage}
+                    onChange={(e) => setMedDosage(e.target.value)}
+                    placeholder="Ex: 1 ampola / 500mg"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className={labelClass}>Observação / Via</label>
+                  <input
+                    type="text"
+                    value={medNotes}
+                    onChange={(e) => setMedNotes(e.target.value)}
+                    placeholder="Ex: EV lento"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={handleAddMedicine}
+                    disabled={!selectedMedId}
+                    className="w-full py-2 px-3 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 text-zinc-100 text-xs font-medium rounded-md border border-zinc-700 transition-colors"
+                  >
+                    + Adicionar
+                  </button>
+                </div>
+              </div>
+
+              {careData.medicines.length > 0 && (
+                <div className="divide-y divide-zinc-800/80 border border-zinc-800 rounded-md bg-zinc-950/60">
+                  {careData.medicines.map((med, idx) => (
+                    <div
+                      key={idx}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-zinc-100">
+                          {med.medicineName}
+                        </span>
+                        {med.dosage && (
+                          <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 font-mono text-zinc-300">
+                            {med.dosage}
+                          </span>
+                        )}
+                        {med.notes && (
+                          <span className="text-zinc-400">({med.notes})</span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMedicine(idx)}
+                        className="text-red-400 hover:text-red-300 font-medium"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate("/dashboard")}
-              className="px-4 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium border border-zinc-800 transition-colors"
+              className="px-4 py-2 text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-md transition-colors"
             >
               Cancelar
             </button>
@@ -914,12 +921,12 @@ export function NewMedicalCare() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-md bg-brand-primary hover:bg-brand-hover disabled:opacity-50 text-white font-medium text-sm transition-colors"
+              className="px-5 py-2 text-xs font-semibold text-white bg-brand-primary hover:opacity-90 disabled:opacity-50 rounded-md transition-opacity"
             >
               {isSubmitting
-                ? "Registrando..."
+                ? "Salvando..."
                 : isOnline
-                ? "Finalizar e Enviar Atendimento"
+                ? "Finalizar Atendimento"
                 : "Salvar na Fila Offline"}
             </button>
           </div>

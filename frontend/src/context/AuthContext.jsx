@@ -1,8 +1,8 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import { getAllMedicines } from "../services/medicineService";
 import { getAllPersons, syncAllMedicalRecords } from "../services/personService";
 import { processSyncQueue, clearOfflineQueue } from "../services/offlineQueueService";
-
+import { isAppOnline } from "../utils/networkStatus";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext({});
@@ -16,18 +16,49 @@ const decodeToken = (token) => {
   }
 };
 
+const isTokenValid = (token) => {
+  const decoded = decodeToken(token);
+  if (!decoded) return false;
+  if (!decoded.exp) return true;
+  return decoded.exp * 1000 > Date.now();
+};
+
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => {
-    return localStorage.getItem("@medicalfield-rescuer:token") || null;
+    const saved = localStorage.getItem("@medicalfield-rescuer:token");
+    if (saved && isTokenValid(saved)) {
+      return saved;
+    }
+    localStorage.removeItem("@medicalfield-rescuer:token");
+    return null;
   });
 
   const [isSyncingOfflineData, setIsSyncingOfflineData] = useState(false);
 
   const user = token ? decodeToken(token) : null;
-  const authenticated = !!token;
+  const authenticated = !!token && isTokenValid(token);
+
+  const syncPending = useCallback(async () => {
+    if (!authenticated || !isAppOnline()) return;
+
+    setIsSyncingOfflineData(true);
+    try {
+      const { synced } = await processSyncQueue();
+      if (synced > 0) {
+        const persons = await getAllPersons();
+        if (persons?.length > 0) {
+          await syncAllMedicalRecords(persons);
+        }
+      }
+    } catch (err) {
+      console.warn("Falha ao sincronizar fila pendente:", err);
+    } finally {
+      setIsSyncingOfflineData(false);
+    }
+  }, [authenticated]);
 
   useEffect(() => {
-    if (!authenticated || !navigator.onLine) return;
+    if (!authenticated || !isAppOnline()) return;
 
     const preloadOfflineData = async () => {
       setIsSyncingOfflineData(true);
@@ -50,27 +81,24 @@ export const AuthProvider = ({ children }) => {
     preloadOfflineData();
   }, [authenticated]);
 
-
   useEffect(() => {
     if (!authenticated) return;
 
-    const syncPending = async () => {
-      if (!navigator.onLine) return;
-      const { synced } = await processSyncQueue();
-      if (synced > 0) {
-        const persons = await getAllPersons();
-        if (persons?.length > 0) {
-          await syncAllMedicalRecords(persons);
-        }
-      }
+    const runInitialSync = async () => {
+      await Promise.resolve();
+      await syncPending();
     };
 
-    syncPending();
+    runInitialSync();
+
     window.addEventListener("online", syncPending);
-    return () => window.removeEventListener("online", syncPending);
-  }, [authenticated]);
+    window.addEventListener("network-mode-changed", syncPending);
 
-
+    return () => {
+      window.removeEventListener("online", syncPending);
+      window.removeEventListener("network-mode-changed", syncPending);
+    };
+  }, [authenticated, syncPending]);
 
   const login = (newToken) => {
     localStorage.setItem("@medicalfield-rescuer:token", newToken);
@@ -94,6 +122,7 @@ export const AuthProvider = ({ children }) => {
         user,
         login,
         logout,
+        syncPending,
         isSyncingOfflineData,
       }}
     >

@@ -46,11 +46,43 @@ const MTS_BADGES = {
     tag: "bg-sky-950/80 text-sky-300 border-sky-800/70",
     bar: "bg-sky-500",
   },
-  BLACK: {
-    label: "Preto",
-    tag: "bg-zinc-900 text-zinc-300 border-zinc-700",
-    bar: "bg-zinc-500",
-  },
+};
+
+const SEVERITY_ORDER = {
+  RED: 1,
+  ORANGE: 2,
+  YELLOW: 3,
+  GREEN: 4,
+  BLUE: 5,
+};
+
+const compareAlphabetical = (a, b) =>
+  String(a || "")
+    .trim()
+    .localeCompare(String(b || "").trim(), "pt-BR", {
+      sensitivity: "base",
+      numeric: true,
+    });
+
+const sortCaresBySeverity = (list) =>
+  [...list].sort((a, b) => {
+    const rankA = SEVERITY_ORDER[a.mtsClassification] ?? 99;
+    const rankB = SEVERITY_ORDER[b.mtsClassification] ?? 99;
+    if (rankA !== rankB) return rankA - rankB;
+
+    const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    if (dateA !== dateB) return dateB - dateA;
+
+    return Number(b.id || 0) - Number(a.id || 0);
+  });
+
+const resolveRecordPersonName = (record, personsList = []) => {
+  if (record?.person?.name) return record.person.name;
+  if (record?.personName) return record.personName;
+  const pId = record?.person?.id ?? record?.personId;
+  const found = personsList.find((p) => String(p.id) === String(pId));
+  return found ? found.name : `Paciente #${pId ?? "?"}`;
 };
 
 const fetchAdminDatasets = async () => {
@@ -80,7 +112,7 @@ const fetchAdminDatasets = async () => {
 
   const safeCares =
     caresRes.status === "fulfilled" && Array.isArray(caresRes.value)
-      ? caresRes.value
+      ? sortCaresBySeverity(caresRes.value)
       : [];
   if (caresRes.status === "rejected") {
     errors.push(`Atendimentos: ${caresRes.reason?.message || "erro"}`);
@@ -187,40 +219,51 @@ export function AdminDashboard() {
     }
   };
 
-  const getPersonNameById = (personId) => {
-    const found = persons.find((p) => String(p.id) === String(personId));
-    return found ? found.name : `Paciente #${personId}`;
-  };
+  const getRecordPersonName = (record) =>
+    resolveRecordPersonName(record, persons);
 
   const term = search.toLowerCase();
 
-  const filteredPersons = persons.filter(
-    (p) =>
-      p.name?.toLowerCase().includes(term) ||
-      p.document?.toLowerCase().includes(term) ||
-      p.emergencyContactEmail?.toLowerCase().includes(term)
-  );
+  const filteredPersons = persons
+    .filter(
+      (p) =>
+        p.name?.toLowerCase().includes(term) ||
+        p.document?.toLowerCase().includes(term) ||
+        p.emergencyContactEmail?.toLowerCase().includes(term)
+    )
+    .sort((a, b) => compareAlphabetical(a.name, b.name));
 
-  const filteredRecords = records.filter((r) => {
-    const pName = getPersonNameById(r.personId).toLowerCase();
-    return (
-      pName.includes(term) ||
-      r.allergies?.toLowerCase().includes(term) ||
-      r.comorbidities?.toLowerCase().includes(term)
+  const filteredRecords = records
+    .filter((r) => {
+      const pName = getRecordPersonName(r).toLowerCase();
+      return (
+        pName.includes(term) ||
+        r.person?.document?.toLowerCase().includes(term) ||
+        r.allergies?.toLowerCase().includes(term) ||
+        r.comorbidities?.toLowerCase().includes(term) ||
+        r.continuousUseMedicines?.toLowerCase().includes(term) ||
+        r.generalObservations?.toLowerCase().includes(term)
+      );
+    })
+    .sort((a, b) =>
+      compareAlphabetical(getRecordPersonName(a), getRecordPersonName(b))
     );
-  });
 
-  const filteredMedicines = medicines.filter(
-    (m) =>
-      m.name?.toLowerCase().includes(term) ||
-      m.manufacturer?.toLowerCase().includes(term) ||
-      m.batchNumber?.toLowerCase().includes(term)
-  );
+  const filteredMedicines = medicines
+    .filter(
+      (m) =>
+        m.name?.toLowerCase().includes(term) ||
+        m.manufacturer?.toLowerCase().includes(term) ||
+        m.batchNumber?.toLowerCase().includes(term)
+    )
+    .sort((a, b) => compareAlphabetical(a.name, b.name));
 
-  const filteredCares = cares.filter(
-    (c) =>
-      c.personName?.toLowerCase().includes(term) ||
-      c.location?.toLowerCase().includes(term)
+  const filteredCares = sortCaresBySeverity(
+    cares.filter(
+      (c) =>
+        c.personName?.toLowerCase().includes(term) ||
+        c.location?.toLowerCase().includes(term)
+    )
   );
 
   const inputClass =
@@ -278,7 +321,7 @@ export function AdminDashboard() {
               Administração & Base Central
             </h1>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Acompanhamento de ocorrências, consulta de pacientes e prontuários, e cadastro de medicamentos
+              Acompanhamento de ocorrências por gravidade, consulta de pacientes e prontuários, e cadastro de medicamentos
             </p>
           </div>
 
@@ -616,25 +659,33 @@ export function AdminDashboard() {
             ) : (
               <div className="divide-y divide-zinc-800/80">
                 <div className="hidden lg:grid lg:grid-cols-12 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500 bg-zinc-950/40">
-                  <div className="col-span-3">Paciente</div>
-                  <div className="col-span-2">Tipo Sanguíneo</div>
-                  <div className="col-span-3">Alergias</div>
-                  <div className="col-span-4">Comorbidades / Uso Contínuo</div>
+                  <div className="col-span-3">Paciente / Registro</div>
+                  <div className="col-span-1">Tipo Sang.</div>
+                  <div className="col-span-2">Alergias</div>
+                  <div className="col-span-2">Comorbidades</div>
+                  <div className="col-span-2">Uso Contínuo</div>
+                  <div className="col-span-2">Observações Gerais</div>
                 </div>
                 {filteredRecords.map((r) => (
                   <div
-                    key={r.id || r.personId}
-                    className="grid grid-cols-1 lg:grid-cols-12 items-center gap-2 lg:gap-4 px-4 py-3.5 hover:bg-zinc-900/50 transition-colors"
+                    key={r.id || r.person?.id || r.personId}
+                    className="grid grid-cols-1 lg:grid-cols-12 items-start gap-2.5 lg:gap-4 px-4 py-3.5 hover:bg-zinc-900/50 transition-colors"
                   >
                     <div className="lg:col-span-3">
                       <p className="text-sm font-medium text-zinc-100">
-                        {getPersonNameById(r.personId)}
+                        {getRecordPersonName(r)}
                       </p>
-                      <span className="text-[11px] font-mono text-zinc-500">
-                        Prontuário #{r.id}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] font-mono text-zinc-500">
+                        {r.person?.document && (
+                          <span>Doc: {r.person.document}</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="lg:col-span-2">
+
+                    <div className="lg:col-span-1">
+                      <span className="lg:hidden text-[10px] font-mono uppercase text-zinc-500 block mb-0.5">
+                        Tipo Sanguíneo
+                      </span>
                       {r.bloodType ? (
                         <span className="inline-flex items-center px-2 py-0.5 text-xs font-mono font-semibold rounded bg-red-950/80 text-red-300 border border-red-800/70">
                           {BLOOD_LABELS[r.bloodType] || r.bloodType}
@@ -645,15 +696,46 @@ export function AdminDashboard() {
                         </span>
                       )}
                     </div>
-                    <div className="lg:col-span-3 text-xs text-red-300">
-                      {r.allergies || "Nenhuma relatada"}
+
+                    <div className="lg:col-span-2 text-xs">
+                      <span className="lg:hidden text-[10px] font-mono uppercase text-zinc-500 block mb-0.5">
+                        Alergias
+                      </span>
+                      <span
+                        className={
+                          r.allergies
+                            ? "text-red-300 font-medium"
+                            : "text-zinc-500"
+                        }
+                      >
+                        {r.allergies || "Nenhuma relatada"}
+                      </span>
                     </div>
-                    <div className="lg:col-span-4 text-xs text-zinc-300 space-y-0.5">
-                      <p>{r.comorbidities || "Sem comorbidades"}</p>
-                      {r.continuousUseMedicines && (
-                        <p className="text-zinc-400">
-                          Uso: {r.continuousUseMedicines}
-                        </p>
+
+                    <div className="lg:col-span-2 text-xs text-zinc-300">
+                      <span className="lg:hidden text-[10px] font-mono uppercase text-zinc-500 block mb-0.5">
+                        Comorbidades
+                      </span>
+                      {r.comorbidities || (
+                        <span className="text-zinc-500">Nenhuma</span>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-2 text-xs text-zinc-300">
+                      <span className="lg:hidden text-[10px] font-mono uppercase text-zinc-500 block mb-0.5">
+                        Medicações de Uso Contínuo
+                      </span>
+                      {r.continuousUseMedicines || (
+                        <span className="text-zinc-500">Nenhuma</span>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-2 text-xs text-zinc-400">
+                      <span className="lg:hidden text-[10px] font-mono uppercase text-zinc-500 block mb-0.5">
+                        Observações Gerais
+                      </span>
+                      {r.generalObservations || (
+                        <span className="text-zinc-600">--</span>
                       )}
                     </div>
                   </div>
