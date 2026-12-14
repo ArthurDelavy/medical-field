@@ -28,7 +28,7 @@ O **MedicalField** é um sistema **Offline-First** voltado para equipes de Atend
 
 * **Singleton *(Criacional)*:** Garante uma única instância compartilhada do pool de conexões SMTP no microsserviço Node.js (`SmtpTransporterSingleton`) e nos beans gerenciados pelo Spring Boot.
 * **Builder *(Criacional)*:** Utilizado na construção fluente e imutável dos registros de log e objetos de domínio no Java.
-* **Adapter *(Estrutural)*:** Converte e normaliza os dados recebidos do Spring Boot para a estrutura esperada pelo gerador de PDF em Python (`AtendimentoPdfAdapter`).
+- **Template Method *(Comportamental)*:** Define o esqueleto fixo do fluxo de geração de documentos no serviço em Python (`BasePdfGenerator`), delegando às subclasses (como `AtendimentoPdfGenerator`) apenas o preenchimento das seções e regras específicas de cada tipo de relatório.
 * **Composite *(Estrutural)*:** Estrutura o documento PDF em uma árvore hierárquica de seções (`PdfSection`), permitindo renderizar blocos simples e compostos de forma uniforme.
 * **Strategy *(Comportamental)*:** Permite alternar entre diferentes estratégias de envio de e-mail no Node.js (`SmtpMailStrategy` para envio real via SMTP e `ConsoleMailStrategy` para simulação em desenvolvimento).
 * **Chain of Responsibility *(Comportamental)*:** Encadeamento sequencial de filtros HTTP no Spring Security (`SecurityFilter` -> `RequestLoggingFilter`).
