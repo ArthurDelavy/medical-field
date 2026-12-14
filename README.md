@@ -16,7 +16,7 @@ O **MedicalField** é um sistema **Offline-First** voltado para equipes de Atend
 
 ## 🛠️ Tecnologias Utilizadas
 
-* **Frontend:** React, Vite, Tailwind CSS e Dexie.js (IndexedDB para persistência offline).
+* **Frontend:** React, Vite, Tailwind CSS e Dexie.js (IndexedDB para persistência offline) e PWA.
 * **Backend Core (Porta `8080`):** Java 17+ e Spring Boot - domínio principal, autenticação JWT, persistência e orquestração entre serviços.
 * **Gerador de PDF (Porta `8001`):** Python 3.10+, FastAPI e `fpdf2` - renderização do relatório clínico em PDF.
 * **Disparador de E-mails (Porta `3001`):** Node.js, Express e Nodemailer - envio de e-mails com o PDF anexado via SMTP.
