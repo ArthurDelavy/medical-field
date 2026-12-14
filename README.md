@@ -38,10 +38,10 @@ O **MedicalField** é um sistema **Offline-First** voltado para equipes de Atend
 ## 🚀 Como Rodar Localmente
 
 ### Pré-requisitos
-* Java JDK 17+ e Maven
+* Java JDK 17+ e Gradle
 * Python 3.10+
 * Node.js 18+
-* PostgreSQL rodando localmente
+* PostgreSQL
 
 ### 1. Backend Core (`Java / Spring Boot`)
 Configure as credenciais do PostgreSQL e as URLs dos serviços (`services.pdf.url=http://localhost:8001` e `services.email.url=http://localhost:3001`) no `application.properties`:
