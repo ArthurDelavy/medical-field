@@ -22,7 +22,36 @@ def write_field(pdf: FPDF, label: str, value: str):
 
 
 
-class AtendimentoPdfAdapter:
+class AtendimentoNormalizerTemplate(ABC):
+    def normalize(self, raw: dict) -> dict:
+        cabecalho = self._extrair_cabecalho(raw)
+        return {
+            "id": cabecalho["id"],
+            "dataHora": cabecalho["dataHora"],
+            "paciente": self._extrair_paciente(raw),
+            "atendimento": self._extrair_atendimento(raw),
+            "medicacoes": self._extrair_medicacoes(raw),
+        }
+
+    @abstractmethod
+    def _extrair_cabecalho(self, raw: dict) -> dict:
+        pass
+
+    @abstractmethod
+    def _extrair_paciente(self, raw: dict) -> dict:
+        pass
+
+    @abstractmethod
+    def _extrair_atendimento(self, raw: dict) -> dict:
+        pass
+
+    @abstractmethod
+    def _extrair_medicacoes(self, raw: dict) -> list:
+        pass
+
+
+
+class ApiAtendimentoNormalizer(AtendimentoNormalizerTemplate):
     BLOOD_MAP = {
         "A_POSITIVE": "A+", "A_NEGATIVE": "A-",
         "B_POSITIVE": "B+", "B_NEGATIVE": "B-",
@@ -39,13 +68,10 @@ class AtendimentoPdfAdapter:
         "BLACK": "Preto (Obito / Expectante)",
     }
 
-    @classmethod
-    def adapt(cls, raw):
+    def _extrair_cabecalho(self, raw: dict) -> dict:
         atend = raw.get("atendimento") or raw
-        pessoa = raw.get("pessoa") or {}
-        pront = raw.get("prontuario") or {}
-
         created_raw = atend.get("createdAt")
+
         if isinstance(created_raw, str):
             try:
                 formatted_date = datetime.fromisoformat(
@@ -54,48 +80,64 @@ class AtendimentoPdfAdapter:
             except Exception:
                 formatted_date = created_raw
         elif isinstance(created_raw, list) and len(created_raw) >= 5:
-            formatted_date = f"{created_raw[2]:02d}/{created_raw[1]:02d}/{created_raw[0]} {created_raw[3]:02d}:{created_raw[4]:02d}"
+            formatted_date = (
+                f"{created_raw[2]:02d}/{created_raw[1]:02d}/{created_raw[0]} "
+                f"{created_raw[3]:02d}:{created_raw[4]:02d}"
+            )
         else:
             formatted_date = datetime.now().strftime("%d/%m/%Y %H:%M")
 
+        return {
+            "id": safe_text(atend.get("id", "--")),
+            "dataHora": safe_text(formatted_date),
+        }
+
+    def _extrair_paciente(self, raw: dict) -> dict:
+        atend = raw.get("atendimento") or raw
+        pessoa = raw.get("pessoa") or {}
+        pront = raw.get("prontuario") or {}
+
+        return {
+            "nome": safe_text(pessoa.get("name") or atend.get("personName") or "Paciente Nao Identificado"),
+            "documento": safe_text(pessoa.get("document") or "Nao informado"),
+            "genero": safe_text(pessoa.get("gender") or "--"),
+            "tipoSanguineo": safe_text(self.BLOOD_MAP.get(pront.get("bloodType"), "Nao informado")),
+            "alergias": safe_text(pront.get("allergies") or "Nenhuma relatada"),
+            "comorbidades": safe_text(pront.get("comorbidities") or "Nenhuma relatada"),
+        }
+
+    def _extrair_atendimento(self, raw: dict) -> dict:
+        atend = raw.get("atendimento") or raw
+
+        return {
+            "local": safe_text(atend.get("location") or "--"),
+            "mts": safe_text(self.MTS_MAP.get(atend.get("mtsClassification"), atend.get("mtsClassification") or "--")),
+            "start": safe_text(self.MTS_MAP.get(atend.get("startClassification"), atend.get("startClassification") or "--")),
+            "pa": safe_text(atend.get("bloodPressure") or "--"),
+            "fc": f"{atend['heartRate']} bpm" if atend.get("heartRate") is not None else "--",
+            "fr": f"{atend['respiratoryRate']} irpm" if atend.get("respiratoryRate") is not None else "--",
+            "spo2": f"{atend['o2Sat']}%" if atend.get("o2Sat") is not None else "--",
+            "temp": f"{atend['temperature']} C" if atend.get("temperature") is not None else "--",
+            "glasgow": f"{atend['glasgowScale']}/15" if atend.get("glasgowScale") is not None else "--",
+            "descricao": safe_text(atend.get("description") or "Sem descricao clinica registrada."),
+        }
+
+    def _extrair_medicacoes(self, raw: dict) -> list:
+        atend = raw.get("atendimento") or raw
         meds_raw = (
             atend.get("medicines")
             or atend.get("administeredMedicines")
             or []
         )
 
-        return {
-            "id": safe_text(atend.get("id", "--")),
-            "dataHora": safe_text(formatted_date),
-            "paciente": {
-                "nome": safe_text(pessoa.get("name") or atend.get("personName") or "Paciente Nao Identificado"),
-                "documento": safe_text(pessoa.get("document") or "Nao informado"),
-                "genero": safe_text(pessoa.get("gender") or "--"),
-                "tipoSanguineo": safe_text(cls.BLOOD_MAP.get(pront.get("bloodType"), "Nao informado")),
-                "alergias": safe_text(pront.get("allergies") or "Nenhuma relatada"),
-                "comorbidades": safe_text(pront.get("comorbidities") or "Nenhuma relatada"),
-            },
-            "atendimento": {
-                "local": safe_text(atend.get("location") or "--"),
-                "mts": safe_text(cls.MTS_MAP.get(atend.get("mtsClassification"), atend.get("mtsClassification") or "--")),
-                "start": safe_text(cls.MTS_MAP.get(atend.get("startClassification"), atend.get("startClassification") or "--")),
-                "pa": safe_text(atend.get("bloodPressure") or "--"),
-                "fc": f"{atend['heartRate']} bpm" if atend.get("heartRate") is not None else "--",
-                "fr": f"{atend['respiratoryRate']} irpm" if atend.get("respiratoryRate") is not None else "--",
-                "spo2": f"{atend['o2Sat']}%" if atend.get("o2Sat") is not None else "--",
-                "temp": f"{atend['temperature']} C" if atend.get("temperature") is not None else "--",
-                "glasgow": f"{atend['glasgowScale']}/15" if atend.get("glasgowScale") is not None else "--",
-                "descricao": safe_text(atend.get("description") or "Sem descricao clinica registrada."),
-            },
-            "medicacoes": [
-                {
-                    "nome": safe_text(m.get("medicineName") or (m.get("medicine") or {}).get("name") or f"Medicamento #{m.get('medicineId', '')}"),
-                    "dosagem": safe_text(m.get("dosage") or "Dose nao informada"),
-                    "lote": safe_text(m.get("batchNumber") or (m.get("medicine") or {}).get("batchNumber") or "--"),
-                }
-                for m in meds_raw
-            ],
-        }
+        return [
+            {
+                "nome": safe_text(m.get("medicineName") or (m.get("medicine") or {}).get("name") or f"Medicamento #{m.get('medicineId', '')}"),
+                "dosagem": safe_text(m.get("dosage") or "Dose nao informada"),
+                "lote": safe_text(m.get("batchNumber") or (m.get("medicine") or {}).get("batchNumber") or "--"),
+            }
+            for m in meds_raw
+        ]
 
 
 
@@ -106,6 +148,22 @@ class PdfSection(ABC):
     @abstractmethod
     def render(self, pdf: FPDF, data: dict):
         pass
+
+
+class PdfSectionGroup(PdfSection):
+    def __init__(self, sections: list[PdfSection] = None):
+        self._sections: list[PdfSection] = sections or []
+
+    def add(self, section: PdfSection):
+        self._sections.append(section)
+
+    def remove(self, section: PdfSection):
+        self._sections.remove(section)
+
+    def render(self, pdf: FPDF, data: dict):
+        for section in self._sections:
+            section.render(pdf, data)
+
 
 
 class BlocoPaciente(PdfSection):
@@ -178,16 +236,20 @@ class BlocoMedicacoes(PdfSection):
         pdf.ln(4)
 
 
+
+
+
 class UnifiedAtendimentoPdf:
     def __init__(self):
-        self.sections: list[PdfSection] = [
+        self.normalizer = ApiAtendimentoNormalizer()
+        self.root_section = PdfSectionGroup([
             BlocoPaciente(),
             BlocoAtendimento(),
             BlocoMedicacoes(),
-        ]
+        ])
 
     def build(self, raw_payload: dict) -> bytes:
-        adapted_data = AtendimentoPdfAdapter.adapt(raw_payload)
+        adapted_data = self.normalizer.normalize(raw_payload)
 
         pdf = FPDF()
         pdf.add_page()
@@ -200,7 +262,6 @@ class UnifiedAtendimentoPdf:
         pdf.set_text_color(0, 0, 0)
         pdf.ln(4)
 
-        for section in self.sections:
-            section.render(pdf, adapted_data)
+        self.root_section.render(pdf, adapted_data)
 
         return bytes(pdf.output())

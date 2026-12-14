@@ -23,7 +23,18 @@ class SmtpTransporterSingleton {
 
 
 
-export class SmtpMailStrategy {
+
+
+
+export class MailStrategy {
+  async send(payload) {
+    throw new Error("metodo send() n foi implementado");
+  }
+}
+
+
+
+export class SmtpMailStrategy extends MailStrategy {
   async send({ to, subject, html, attachments }) {
     const transporter = SmtpTransporterSingleton.getInstance();
     const info = await transporter.sendMail({
@@ -37,9 +48,27 @@ export class SmtpMailStrategy {
   }
 }
 
-export class ConsoleMailStrategy {
+
+export class ConsoleMailStrategy extends MailStrategy {
   async send({ to, subject, attachments }) {
     console.log(`[MOCK EMAIL] Para: ${to} | Assunto: ${subject} | Anexos: ${attachments?.length || 0}`);
     return { messageId: `mock-${Date.now()}`, provider: "console" };
+  }
+}
+
+
+
+
+export class MailContext {
+  constructor(strategy) {
+    this.setStrategy(strategy);
+  }
+
+  setStrategy(strategy) {
+    this.strategy = strategy;
+  }
+
+  async sendMail(payload) {
+    return this.strategy.send(payload);
   }
 }

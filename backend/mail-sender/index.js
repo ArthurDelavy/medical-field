@@ -1,17 +1,29 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { SmtpMailStrategy, ConsoleMailStrategy } from "./strategies/mailStrategy.js";
+import {
+  SmtpMailStrategy,
+  ConsoleMailStrategy,
+  MailContext,
+} from "./strategies/mailStrategy.js";
+
+
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "15mb" }));
 
 
-const mailStrategy =
+
+
+const initialStrategy =
   process.env.MAIL_STRATEGY === "console"
     ? new ConsoleMailStrategy()
     : new SmtpMailStrategy();
+
+const mailContext = new MailContext(initialStrategy);
+
+
 
 
 
@@ -20,7 +32,9 @@ app.post("/email/send", async (req, res) => {
     const { to, patientName, careId, pdfBase64, filename } = req.body;
 
     if (!to || !pdfBase64) {
-      return res.status(400).json({ message: "Campos 'to' e 'pdfBase64' são obrigatórios." });
+      return res
+        .status(400)
+        .json({ message: "Campos 'to' e 'pdfBase64' são obrigatórios." });
     }
 
     const html = `
@@ -34,7 +48,7 @@ app.post("/email/send", async (req, res) => {
       </div>
     `;
 
-    const result = await mailStrategy.send({
+    const result = await mailContext.sendMail({
       to,
       subject: `Relatório de Atendimento APH #${careId ?? ""} - ${patientName || "Paciente"}`,
       html,
@@ -50,7 +64,9 @@ app.post("/email/send", async (req, res) => {
     return res.status(200).json({ status: "sent", ...result });
   } catch (error) {
     console.error("Erro ao enviar e-mail:", error);
-    return res.status(500).json({ message: "Falha no disparo de e-mail", error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Falha no disparo de e-mail", error: error.message });
   }
 });
 
