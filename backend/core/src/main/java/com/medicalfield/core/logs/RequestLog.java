@@ -34,4 +34,96 @@ public class RequestLog {
     private Integer statusCode;
     private Instant timestamp;
     private long durationMs;
+
+
+
+    /*
+
+    IMPLEMENTAÇÃO MANUAL DO BUILDER
+
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private Long id;
+        private String userIdentity;
+        private String ipAddress;
+        private String route;
+        private String method;
+        private Integer statusCode;
+        private Instant timestamp;
+        private long durationMs;
+
+        Builder() {
+        }
+
+        public Builder id(Long id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder userIdentity(String userIdentity) {
+            this.userIdentity = userIdentity;
+            return this;
+        }
+
+        public Builder ipAddress(String ipAddress) {
+            this.ipAddress = ipAddress;
+            return this;
+        }
+
+        public Builder route(String route) {
+            this.route = route;
+            return this;
+        }
+
+        public Builder method(String method) {
+            this.method = method;
+            return this;
+        }
+
+        public Builder statusCode(Integer statusCode) {
+            this.statusCode = statusCode;
+            return this;
+        }
+
+        public Builder timestamp(Instant timestamp) {
+            this.timestamp = timestamp;
+            return this;
+        }
+
+        public Builder durationMs(long durationMs) {
+            this.durationMs = durationMs;
+            return this;
+        }
+
+        public RequestLog build() {
+            return new RequestLog(
+                this.id,
+                this.userIdentity,
+                this.ipAddress,
+                this.route,
+                this.method,
+                this.statusCode,
+                this.timestamp,
+                this.durationMs
+            );
+        }
+
+        @Override
+        public String toString() {
+            return "RequestLog.Builder(id=" + this.id
+                + ", userIdentity=" + this.userIdentity
+                + ", ipAddress=" + this.ipAddress
+                + ", route=" + this.route
+                + ", method=" + this.method
+                + ", statusCode=" + this.statusCode
+                + ", timestamp=" + this.timestamp
+                + ", durationMs=" + this.durationMs + ")";
+        }
+    }
+     */
+
 }
